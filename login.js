@@ -3,10 +3,12 @@
 /* Este arquivo serve para TODAS as páginas */
 
 const USUARIOS = {
-  'RAIMUNDO':'1234',
-  'RAI':'1234',
-  'rai': '1234',
-  'Rai': '1234',
+  'RAIMUNDO':'48551155',
+  'Raimundo':'48551155',
+  'raimundo':'48551155',
+  'RAI':'48551155',
+  'rai': '48551155',
+  'Rai': '48551155',
   'Minhabb':'1234',
   'MINHABB':'1234',
   'mari': '1234',
