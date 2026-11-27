@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Extração e Captura de Dados</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a1a;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: #ffffff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  h1 { font-size: 1.05rem; color: #1a365d; white-space: nowrap; }
+  button, label.btn {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.84rem;
+  }
+  button:hover, label.btn:hover { background: #1d4ed8; }
+  button.secondary { background: #64748b; color: #ffffff; }
+  button.secondary:hover { background: #475569; }
+  button.danger { background: #dc2626; color: #ffffff; }
+  button.danger:hover { background: #b91c1c; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.active-mode {
+    background: #16a34a !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 2px #86efac;
+  }
+  button.btn-format.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 2px #93c5fd;
+    font-weight: 700;
+  }
+  #doc-toolbar button.icon-btn {
+    width: 28px;
+    padding: 0;
+    font-size: 1.1rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* ===== Barra fixa logo acima do documento ===== */
+  #doc-toolbar {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    background: #f8fafc;
+    border-bottom: 1px solid #dbe3ee;
+  }
+  #doc-toolbar .tb-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+  #doc-toolbar button { height: 28px; padding: 0 10px; font-size: 0.76rem; border-radius: 7px; }
+  #doc-toolbar .tb-sep { width: 1px; height: 18px; background: #dbe3ee; margin: 0 4px; }
+  #doc-toolbar .tb-name { font-size: 0.74rem; color: #64748b; display: flex; align-items: center; gap: 5px; }
+  #doc-toolbar #file-name { width: 190px; height: 28px; padding: 3px 8px; font-size: 0.76rem; }
+  #doc-toolbar #zoom-bar .zoom-btn { height: 24px; padding: 0; }
+  #doc-toolbar #zoom-bar .zoom-reset { padding: 0 8px; }
+  @media (max-width: 980px) {
+    #doc-toolbar { grid-template-columns: 1fr auto; }
+    #doc-toolbar .tb-right { display: none; }
+  }
+  /* botões do cabeçalho com o texto em duas linhas (mais curtos) */
+  header label.btn[for="file-input"], #btn-export, #btn-enviar-lancamento {
+    display: inline-flex;
+    align-items: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .btn2l { display: inline-block; line-height: 1.12; font-size: 0.76rem; text-align: center; }
+  button, label.btn { text-align: center; justify-content: center; }
+  #btn-export {
+    background: #1d6f42;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #btn-export:hover { background: #155a35; }
+  #btn-export .xls-icon { flex-shrink: 0; }
+  /* botão em formato de seta, cor quente */
+  #btn-enviar-lancamento {
+    background: #ea580c;
+    border-radius: 6px 0 0 6px;
+    padding: 7px 26px 7px 14px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+  }
+  #btn-enviar-lancamento:hover {
+    background: #c2410c;
+  }
+  #fmt-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  #fmt-bar .fmt-label {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-right: 2px;
+  }
+  #fmt-bar .btn-format {
+    font-size: 0.78rem;
+    padding: 4px 10px;
+  }
+  #fmt-bar .fmt-hint {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    margin-left: 4px;
+  }
+  .result-table th.fmt-target {
+    cursor: pointer;
+  }
+  .result-table th.fmt-target:hover {
+    background: #1e40af;
+    color: #fef08a;
+  }
+  #file-input { display: none; }
+  /* X pequeno para excluir o print, do lado de fora, no canto superior direito */
+  .page-del {
+    position: absolute; top: 0; left: calc(100% + 6px); z-index: 30;
+    width: 22px; height: 22px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #dc2626; color: #ffffff; border: 1px solid #dc2626; border-radius: 999px;
+    font-size: 0.8rem; font-weight: 700; line-height: 1; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.1);
+  }
+  .page-del:not(:disabled):hover { background: #b91c1c; color: #fff; border-color: #b91c1c; transform: none; }
+  .page-tag {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; pointer-events: none;
+    background: rgba(30,41,59,0.75); color: #fff; border-radius: 5px; padding: 2px 8px; font-size: 0.72rem; font-weight: 600;
+  }
+  #file-name {
+    width: 200px; background: #ffffff; border: 1px solid #e2e8f0; color: #1a1a1a;
+    padding: 5px 7px; border-radius: 6px; font-size: 0.8rem;
+  }
+  .info { font-size: 0.82rem; color: #64748b; margin-left: auto; }
+  .main { display: flex; flex: 1; overflow: hidden; }
+  #viewer-container {
+    flex: 1;
+    overflow: auto;
+    background: #e2e8f0;
+    position: relative;
+    padding: 20px;
+  }
+  .page-wrapper {
+    position: relative;
+    margin: 0 auto 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    background: white;
+  }
+  canvas { display: block; }
+  .selection-box {
+    position: absolute;
+    border: 2px solid #2563eb;
+    background: rgba(37, 99, 235, 0.08);
+    z-index: 10;
+  }
+  .selection-box.mode-v { cursor: crosshair; border-color: #16a34a; }
+  .selection-box.mode-h { cursor: crosshair; border-color: #0ea5e9; }
+  .selection-box .sel-toolbar {
+    position: absolute;
+    top: -38px;
+    left: 0;
+    display: flex;
+    gap: 4px;
+    background: #ffffff;
+    padding: 4px 6px;
+    border-radius: 6px 6px 0 0;
+    border: 1px solid #2563eb;
+    border-bottom: none;
+    white-space: nowrap;
+    z-index: 20;
+  }
+  .selection-box .sel-toolbar button {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+  }
+  .guide-v, .guide-h {
+    position: absolute;
+    background: #2563eb;
+    z-index: 15;
+    pointer-events: auto;
+  }
+  .guide-v { width: 2px; top: 0; bottom: 0; cursor: col-resize; }
+  .guide-h { height: 2px; left: 0; right: 0; cursor: row-resize; }
+  .guide-v:hover, .guide-h:hover { background: #eab308; }
+  .resize-handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #2563eb;
+    border: 1px solid #fff;
+    z-index: 25;
+    border-radius: 2px;
+  }
+  .resize-handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+  .resize-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+  .resize-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+  .resize-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+  .resize-handle.n  { top: -5px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+  .resize-handle.s  { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+  .resize-handle.w  { left: -5px; top: 50%; transform: translateY(-50%); cursor: w-resize; }
+  .resize-handle.e  { right: -5px; top: 50%; transform: translateY(-50%); cursor: e-resize; }
+  #sidebar {
+    width: 500px;
+    min-width: 360px;
+    background: #ffffff;
+    border-left: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #sidebar h2 {
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #extracted { flex: 1; overflow: auto; padding: 12px; background: #f8fafc; }
+  .result-block {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .result-header {
+    background: #f1f5f9;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-header .order {
+    background: #2563eb;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+  }
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    table-layout: fixed;
+    background: #ffffff;
+  }
+  .result-table td, .result-table th {
+    border: 1px solid #e2e8f0;
+    padding: 0;
+    vertical-align: middle;
+    min-width: 72px;
+    height: 24px;
+  }
+  .result-table th {
+    background: #1a365d;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 26px;
+    letter-spacing: 0.02em;
+    user-select: none;
+  }
+  .result-table th .col-letter {
+    display: inline-block;
+    min-width: 14px;
+  }
+  .result-table td input {
+    width: 100%;
+    height: 100%;
+    min-height: 22px;
+    background: transparent;
+    border: none;
+    color: #1a1a1a;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.78rem;
+    padding: 2px 6px;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .result-table td input:focus {
+    background: #eff6ff;
+    box-shadow: inset 0 0 0 2px #2563eb;
+  }
+  .result-table tr:hover td:not(.row-num):not(.col-del-cell) {
+    background: #f8fafc;
+  }
+  .result-table .del-btn {
+    background: transparent;
+    border: none;
+    color: #dc2626;
+    cursor: pointer;
+    font-size: 0.7rem;
+    padding: 0 3px;
+    line-height: 1;
+    opacity: 0.45;
+    vertical-align: middle;
+  }
+  .result-table .del-btn:hover {
+    opacity: 1;
+    background: #fee2e2;
+    border-radius: 3px;
+  }
+  .result-table th:hover .del-btn,
+  .result-table tr:hover .del-btn {
+    opacity: 0.85;
+  }
+  .result-table .row-num {
+    width: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    text-align: center;
+    color: #64748b;
+    font-size: 0.72rem;
+    background: #f1f5f9;
+    user-select: none;
+    font-weight: 600;
+    padding: 0 2px;
+  }
+  .result-table thead .row-num {
+    background: #1e3a5f;
+    color: #94a3b8;
+  }
+  .result-table .col-del-cell {
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    text-align: center;
+    padding: 0;
+    background: #f1f5f9;
+  }
+  .result-table thead .col-del-cell {
+    background: #1e3a5f;
+  }
+  .row-actions {
+    display: flex;
+    gap: 4px;
+    padding: 5px 8px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .row-actions button { font-size: 0.72rem; padding: 3px 7px; }
+  .actions {
+    padding: 10px;
+    border-top: 1px solid #e2e8f0;
+    background: #ffffff;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hint {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fef08a;
+    color: #1a1a1a;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    z-index: 100;
+    display: none;
+  }
+  .hint.show { display: block; }
+  .empty-msg {
+    color: #64748b;
+    padding: 28px 18px;
+    text-align: center;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .col-gap-input {
+    width: 50px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #1a1a1a;
+    padding: 4px 5px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+  }
+  .mode-info {
+    font-size: 0.75rem;
+    color: #16a34a;
+    margin-left: 8px;
+  }
+  select {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #1a1a1a;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+  }
+
+  :root {
+    color-scheme: light;
+    --surface-0: #f8fafc;
+    --surface-1: #ffffff;
+    --surface-2: #f0f2f5;
+    --line: #e2e8f0;
+    --muted: #64748b;
+    --accent: #2563eb;
+  }
+  html { min-width: 320px; }
+  body {
+    background: #f0f2f5;
+    overflow: hidden;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    flex-shrink: 0;
+    z-index: 200;
+    padding: 12px 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+  header h1 {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: 0.01em;
+  }
+  button, label.btn, select, input { transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease; }
+  button:not(:disabled):hover, label.btn:hover { transform: translateY(-1px); }
+  button:focus-visible, label.btn:focus-within, select:focus-visible, input:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+  #viewer-container {
+    background: #e2e8f0;
+    padding: clamp(14px, 2.4vw, 28px);
+  }
+  .page-wrapper {
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.04);
+    overflow: visible;
+  }
+  .selection-box {
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15), 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  .selection-box .sel-toolbar {
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.1);
+  }
+  #sidebar {
+    width: min(500px, 42vw);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.04);
+  }
+  .result-block { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); }
+  .empty-msg { max-width: 42rem; margin: 0 auto; }
+  #hint { pointer-events: none; box-shadow: 0 5px 16px rgba(0, 0, 0, 0.1); }
+  /* ===== Barra de zoom (logo acima do documento) ===== */
+  .viewer-col { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #e2e8f0; }
+  .viewer-col #viewer-container { flex: 1; min-height: 0; }
+  /* fica na parte branca do cabeçalho, centralizada em cima do documento */
+  #zoom-bar { display: flex; justify-content: center; }
+  .zoom-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: #ffffff;
+    border: 1px solid #d5dce6;
+    border-radius: 999px;
+    padding: 2px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  #zoom-bar .zoom-btn {
+    background: transparent;
+    color: #334155;
+    border: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  #zoom-bar .zoom-btn:not(:disabled):hover { background: #eff6ff; color: #2563eb; transform: none; }
+  #zoom-bar .zoom-btn:disabled { opacity: 0.35; }
+  #zoom-bar .zoom-reset { width: auto; padding: 0 8px; font-size: 0.7rem; color: #64748b; }
+  #zoom-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #334155;
+    min-width: 38px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .zoom-sep { width: 1px; height: 14px; background: #e2e8f0; margin: 0 2px; }
+
+  @media (max-width: 980px) {
+    body { overflow: auto; }
+    .main { flex-direction: column; overflow: auto; }
+    .viewer-col { flex: 0 0 56vh; min-height: 360px; }
+    #sidebar { width: 100%; min-width: 0; height: 44vh; min-height: 300px; border-left: 0; border-top: 1px solid #e2e8f0; }
+    .info { margin-left: 0; flex-basis: 100%; }
+  }
+  @media (max-width: 600px) {
+    header { padding: 10px 12px; gap: 7px; }
+    header h1 { flex-basis: 100%; font-size: 1rem; }
+    header button, header label.btn { padding: 7px 9px; }
+    #viewer-container { padding: 12px; }
+    .selection-box .sel-toolbar { top: -35px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📄 Extração e Captura de Dados</h1>
+  <label class="btn" for="file-input" title="PDF ou print (imagem). Também dá para colar um print com Ctrl+V"><span class="btn2l">Selecionar<br>Arquivo</span></label>
+  <input type="file" id="file-input" accept="application/pdf,image/*" multiple>
+  <button id="btn-export" title="Exportar para Excel (.xlsx)"><svg class="xls-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="2.5" fill="#ffffff"/><path d="M5 4.5l6 7M11 4.5l-6 7" stroke="#1d6f42" stroke-width="2" stroke-linecap="round"/></svg><span class="btn2l">Exportar<br>Excel</span></button>
+  <button id="btn-enviar-lancamento" title="Envia a tabela extraída para a aba Edição de Lançamento"><span class="btn2l">Enviar para<br>Lançamento</span></button>
+  <label style="font-size:0.78rem;color:#64748b;display:flex;align-items:center;gap:5px;">
+    Gap colunas:
+    <input type="number" id="col-gap" class="col-gap-input" value="8" min="2" max="50" title="Usado na detecção automática">
+  </label>
+  <label style="font-size:0.78rem;color:#64748b;display:flex;align-items:center;gap:5px;" title="Unificado = junta todas as seleções em uma tabela só">
+    Tabelas:
+    <select id="table-mode" style="background:#ffffff;border:1px solid #e2e8f0;color:#1a1a1a;padding:4px 6px;border-radius:4px;font-size:0.78rem;">
+      <option value="unified" selected>Unificado</option>
+      <option value="separated">Separadas</option>
+    </select>
+  </label>
+  <div class="info" id="status">Nenhum PDF carregado</div>
+</header>
+
+<div class="main">
+  <div class="viewer-col">
+  <div id="doc-toolbar">
+    <div class="tb-left">
+      <button class="secondary icon-btn" id="btn-undo" disabled title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+      <button class="secondary icon-btn" id="btn-redo" disabled title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
+      <button class="secondary" id="btn-clear">Limpar Tudo</button>
+      <span class="tb-sep"></span>
+      <label class="tb-name" title="Nome usado ao exportar o Excel e ao enviar para Lançamento">
+        Nome:
+        <input type="text" id="file-name" placeholder="nome do arquivo" spellcheck="false"><span>.xlsx</span>
+      </label>
+    </div>
+      <div id="zoom-bar">
+        <div class="zoom-pill">
+          <button type="button" class="zoom-btn" id="btn-zoom-out" title="Diminuir zoom (Ctrl+−)" aria-label="Diminuir zoom">−</button>
+          <span id="zoom-label">100%</span>
+          <button type="button" class="zoom-btn" id="btn-zoom-in" title="Aumentar zoom (Ctrl++)" aria-label="Aumentar zoom">+</button>
+          <span class="zoom-sep"></span>
+          <button type="button" class="zoom-btn zoom-reset" id="btn-zoom-reset" title="Voltar para 100%">100%</button>
+        </div>
+      </div>
+    <div class="tb-right"></div>
+  </div>
+  <div id="viewer-container">
+    <div class="hint" id="hint">Arraste = selecionar • Fmt: Data/Valor/Original + clique no cabeçalho da coluna • Ctrl+clique = coluna • Alt+clique = linha</div>
+  </div>
+  </div>
+
+  <div id="sidebar">
+    <h2>
+      <span>Dados <span id="mode-label" style="font-weight:400;color:#64748b;font-size:0.8rem;">(unificado)</span></span>
+      <span id="sel-count" style="font-size:0.78rem;color:#94a3b8;">0 áreas</span>
+    </h2>
+    <div id="fmt-bar">
+      <span class="fmt-label">Fmt</span>
+      <button class="secondary btn-format" id="btn-fmt-date" title="Clique aqui e depois no cabeçalho da coluna">Data</button>
+      <button class="secondary btn-format" id="btn-fmt-value" title="Clique aqui e depois no cabeçalho da coluna">Valor</button>
+      <button class="secondary btn-format" id="btn-fmt-original" title="Clique aqui e depois no cabeçalho da coluna">Original</button>
+      <button class="secondary btn-format" id="btn-fmt-off" title="Desativa formatação por clique">Off</button>
+      <span class="fmt-hint">→ clique no cabeçalho da coluna</span>
+    </div>
+    <div id="extracted">
+      <div class="empty-msg">
+        <b>Como usar:</b><br><br>
+        1. Abra o PDF ou prints (ou cole prints com <b>Ctrl+V</b> — pode colar vários)<br>
+        2. <b>Clique e arraste</b> → a seleção já mostra colunas e linhas detectadas (guias roxas)<br>
+        3. <b>Ctrl + clique</b> dentro da seleção → adiciona coluna<br>
+        4. <b>Alt + clique</b> dentro da seleção → adiciona linha<br>
+        5. Ou use os botões <b>+ |</b> / <b>+ —</b> e clique onde falta<br>
+        6. Arraste as guias para ajustar • Arraste as bolinhas rosa para redimensionar<br>
+        7. A tabela atualiza sozinha • Desfazer / Refazer no topo
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-copy">Copiar Tudo</button>
+      <button class="secondary" id="btn-clear-results">Limpar Resultados</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  let pdfDoc = null;
+  let pdfFileName = '';
+  let currentScale = 1;
+  let pages = [];
+  let selections = [];
+  let isSelecting = false;
+  let startX, startY;
+  let currentSelectionBox = null;
+  let nextId = 1;
+  let history = [];
+  let historyIndex = -1;
+  let guideMode = null;
+  let activeSelForMode = null;
+  let tableMode = 'unified';
+  let currentFormat = null; // 'date' | 'value' | 'original' | null
+  const MAX_HISTORY = 100;
+
+  function setFormatButtons(activeId) {
+    ['btn-fmt-date', 'btn-fmt-value', 'btn-fmt-original', 'btn-fmt-off'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('active', id === activeId);
+    });
+  }
+  document.getElementById('btn-fmt-date').onclick = () => { currentFormat = 'date'; setFormatButtons('btn-fmt-date'); };
+  document.getElementById('btn-fmt-value').onclick = () => { currentFormat = 'value'; setFormatButtons('btn-fmt-value'); };
+  document.getElementById('btn-fmt-original').onclick = () => { currentFormat = 'original'; setFormatButtons('btn-fmt-original'); };
+  document.getElementById('btn-fmt-off').onclick = () => { currentFormat = null; setFormatButtons(null); };
+
+  /**
+   * Identifica vários formatos de data e converte para dd/mm/aaaa.
+   * Aceita: serial Excel, ISO, BR, US, com/sem hora, com nomes de mês (pt/en), etc.
+   * Se não reconhecer como data, devolve o texto original.
+   */
+  function excelDateToDDMMYYYY(v) {
+    if (v == null || v === '') return v;
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function fmt(d, m, y) {
+      if (!y || y < 1000 || y > 9999) return null;
+      if (!m || m < 1 || m > 12) return null;
+      if (!d || d < 1 || d > 31) return null;
+      // validação simples de dia no mês
+      const dim = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      if (d > dim[m - 1]) return null;
+      return `${pad2(d)}/${pad2(m)}/${y}`;
+    }
+    function expandYear(y) {
+      if (y >= 100) return y;
+      return y > 50 ? 1900 + y : 2000 + y;
+    }
+
+    // 1) Número puro → serial do Excel (1 ≈ 1900-01-01 … ~60000 ≈ 2064)
+    if (typeof v === 'number' && isFinite(v) && v > 0 && v < 60000) {
+      const base = new Date(Date.UTC(1899, 11, 30));
+      const d = new Date(base.getTime() + Math.floor(v) * 86400000);
+      return fmt(d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear()) || String(v);
+    }
+
+    let s = String(v).trim();
+    if (!s) return v;
+
+    // Remove hora se vier junto: "01/02/2024 14:30:00" ou "2024-02-01T14:30"
+    s = s.replace(/[T\s]\d{1,2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/i, '').trim();
+
+    // 2) Serial Excel em texto
+    if (/^\d+(\.\d+)?$/.test(s.replace(',', '.'))) {
+      const n = parseFloat(s.replace(',', '.'));
+      if (!isNaN(n) && n > 200 && n < 60000) {
+        const base = new Date(Date.UTC(1899, 11, 30));
+        const d = new Date(base.getTime() + Math.floor(n) * 86400000);
+        const out = fmt(d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear());
+        if (out) return out;
+      }
+    }
+
+    // 3) ISO: yyyy-mm-dd ou yyyy/mm/dd
+    let m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+    if (m) {
+      const out = fmt(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+      if (out) return out;
+    }
+
+    // 4) dd/mm/yyyy | dd-mm-yyyy | dd.mm.yyyy (e yy)
+    m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (m) {
+      let d = parseInt(m[1], 10);
+      let mo = parseInt(m[2], 10);
+      let y = expandYear(parseInt(m[3], 10));
+      // Se dia > 12, é claramente BR (dd/mm)
+      // Se mês > 12 e dia <= 12, pode ser US invertido — tenta BR primeiro
+      let out = fmt(d, mo, y);
+      if (out) return out;
+      // fallback US: mm/dd/yyyy
+      out = fmt(mo, d, y);
+      if (out) return out;
+    }
+
+    // 5) Nomes de mês em português e inglês
+    const meses = {
+      jan: 1, janeiro: 1, january: 1,
+      fev: 2, fevereiro: 2, feb: 2, february: 2,
+      mar: 3, marco: 3, março: 3, march: 3,
+      abr: 4, abril: 4, apr: 4, april: 4,
+      mai: 5, maio: 5, may: 5,
+      jun: 6, junho: 6, june: 6,
+      jul: 7, julho: 7, july: 7,
+      ago: 8, agosto: 8, aug: 8, august: 8,
+      set: 9, setembro: 9, sep: 9, sept: 9, september: 9,
+      out: 10, outubro: 10, oct: 10, october: 10,
+      nov: 11, novembro: 11, november: 11,
+      dez: 12, dezembro: 12, dec: 12, december: 12
+    };
+    // "15 de março de 2024" | "15 março 2024" | "março 15, 2024" | "15-Mar-2024"
+    const sLower = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    m = sLower.match(/^(\d{1,2})\s*(?:de\s+)?([a-zç]+)\.?\s*(?:de\s+)?(\d{2,4})$/i)
+      || sLower.match(/^(\d{1,2})[\/\-\s]+([a-zç]+)\.?\s*[\/\-\s]+(\d{2,4})$/i)
+      || sLower.match(/^([a-zç]+)\.?\s+(\d{1,2}),?\s+(\d{2,4})$/i);
+    if (m) {
+      let d, moName, y;
+      if (/^\d/.test(m[1])) {
+        d = parseInt(m[1], 10);
+        moName = m[2];
+        y = expandYear(parseInt(m[3], 10));
+      } else {
+        moName = m[1];
+        d = parseInt(m[2], 10);
+        y = expandYear(parseInt(m[3], 10));
+      }
+      const mo = meses[moName];
+      if (mo) {
+        const out = fmt(d, mo, y);
+        if (out) return out;
+      }
+    }
+
+    // 6) Última tentativa: Date.parse (ISO-like e alguns formatos nativos)
+    const parsed = Date.parse(s);
+    if (!isNaN(parsed)) {
+      const d = new Date(parsed);
+      if (!isNaN(d.getTime())) {
+        const out = fmt(d.getUTCDate() || d.getDate(), (d.getUTCMonth() ?? d.getMonth()) + 1, d.getUTCFullYear() || d.getFullYear());
+        // só aceita se o ano for razoável e a string original tinha cara de data
+        if (out && /\d{1,4}/.test(s) && (s.match(/\d/g) || []).length >= 4) return out;
+      }
+    }
+
+    return String(v);
+  }
+
+  function parseNumeroBR(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number' && isFinite(v)) return v;
+    const s = String(v).trim().replace(/\s/g, '');
+    if (!s) return null;
+    let normalized = null;
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) || /^-?\d+,\d+$/.test(s)) {
+      normalized = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?\d+(\.\d+)?$/.test(s)) {
+      normalized = s;
+    } else {
+      const fb = s.replace(/\./g, '').replace(',', '.');
+      if (/^-?\d+(\.\d+)?$/.test(fb)) normalized = fb;
+    }
+    if (normalized === null) return null;
+    const num = parseFloat(normalized);
+    return (!isNaN(num) && isFinite(num)) ? num : null;
+  }
+
+  function formatValueDisplay(v) {
+    const num = parseNumeroBR(v);
+    return num === null ? String(v ?? '') : num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function snapshotOriginalRows(sel) {
+    if (!sel || !sel.rows) return;
+    sel.originalRows = sel.rows.map(r => [...r]);
+  }
+
+  function applyFormatToColumn(colIndex) {
+    if (!currentFormat || colIndex < 0) return;
+    let changed = false;
+    selections.forEach(sel => {
+      if (!sel.originalRows) snapshotOriginalRows(sel);
+      sel.rows.forEach((row, ri) => {
+        if (colIndex >= row.length) return;
+        const orig = (sel.originalRows[ri] && sel.originalRows[ri][colIndex] != null)
+          ? sel.originalRows[ri][colIndex]
+          : row[colIndex];
+        let next = orig;
+        if (currentFormat === 'date') next = excelDateToDDMMYYYY(orig);
+        else if (currentFormat === 'value') next = formatValueDisplay(orig);
+        else if (currentFormat === 'original') next = orig;
+        if (String(row[colIndex]) !== String(next)) {
+          row[colIndex] = next;
+          changed = true;
+        }
+      });
+    });
+    if (changed) {
+      saveHistory();
+      updateSidebar();
+    }
+  }
+
+  const viewer = document.getElementById('viewer-container');
+  const extractedDiv = document.getElementById('extracted');
+  const statusEl = document.getElementById('status');
+  const hint = document.getElementById('hint');
+  const selCountEl = document.getElementById('sel-count');
+  const btnUndo = document.getElementById('btn-undo');
+  const btnRedo = document.getElementById('btn-redo');
+
+  document.getElementById('table-mode').addEventListener('change', (e) => {
+    tableMode = e.target.value;
+    const label = document.getElementById('mode-label');
+    if (label) label.textContent = tableMode === 'unified' ? '(unificado)' : '(separadas)';
+    updateSidebar();
+  });
+
+  const ZOOM_MIN = 0.5;
+  const ZOOM_MAX = 3.5;
+  const ZOOM_STEP = 0.25;
+  let zoomBusy = false;
+
+  function updateZoomLabel() {
+    const el = document.getElementById('zoom-label');
+    if (el) el.textContent = Math.round(currentScale * 100) + '%';
+  }
+
+  function updateStatusZoom() {
+    if (!pdfDoc) return;
+    const nameMatch = statusEl.textContent.match(/páginas\s*•\s*(.+?)(?:\s*•|$)/);
+    const name = nameMatch ? nameMatch[1].trim() : '';
+    statusEl.textContent = pdfDoc.numPages + ' páginas' + (name ? ' • ' + name : '') + ' • zoom ' + Math.round(currentScale * 100) + '%';
+  }
+
+  async function setZoom(newScale) {
+    if (!pdfDoc || zoomBusy) return;
+    newScale = Math.round(newScale * 100) / 100;
+    newScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newScale));
+    if (Math.abs(newScale - currentScale) < 0.001) return;
+
+    zoomBusy = true;
+    const btnIn = document.getElementById('btn-zoom-in');
+    const btnOut = document.getElementById('btn-zoom-out');
+    const btnReset = document.getElementById('btn-zoom-reset');
+    if (btnIn) btnIn.disabled = true;
+    if (btnOut) btnOut.disabled = true;
+    if (btnReset) btnReset.disabled = true;
+
+    try {
+      const ratio = newScale / currentScale;
+      const scrollTop = viewer.scrollTop;
+      const scrollLeft = viewer.scrollLeft;
+
+      const savedSels = selections
+        .slice()
+        .sort((a, b) => a.id - b.id)
+        .map(s => ({
+          id: s.id,
+          pageNum: s.pageNum,
+          x: Math.round(s.x * ratio * 100) / 100,
+          y: Math.round(s.y * ratio * 100) / 100,
+          w: Math.round(s.w * ratio * 100) / 100,
+          h: Math.round(s.h * ratio * 100) / 100,
+          rows: s.rows.map(r => [...r]),
+          originalRows: (s.originalRows || s.rows).map(r => [...r]),
+          vGuides: (s.vGuides || []).map(g => Math.round(g * ratio * 100) / 100),
+          hGuides: (s.hGuides || []).map(g => Math.round(g * ratio * 100) / 100),
+          ...extraState(s, ratio)
+        }));
+
+      currentScale = newScale;
+      updateZoomLabel();
+      updateStatusZoom();
+
+      guideMode = null;
+      activeSelForMode = null;
+      await renderAllPages(false);
+
+      selections = [];
+      for (const s of savedSels) {
+        const pageData = pages.find(p => p.pageNum === s.pageNum);
+        if (!pageData) continue;
+        const box = document.createElement('div');
+        box.className = 'selection-box';
+        box.style.left = s.x + 'px';
+        box.style.top = s.y + 'px';
+        box.style.width = s.w + 'px';
+        box.style.height = s.h + 'px';
+        pageData.wrapper.appendChild(box);
+        const sel = {
+          id: s.id,
+          pageNum: s.pageNum,
+          x: s.x, y: s.y, w: s.w, h: s.h,
+          rows: s.rows.map(r => [...r]),
+          originalRows: (s.originalRows || s.rows).map(r => [...r]),
+          vGuides: [...s.vGuides],
+          hGuides: [...s.hGuides],
+          ...extraState(s),
+          box
+        };
+        createToolbar(sel);
+        createResizeHandles(sel);
+        drawGuides(sel);
+        selections.push(sel);
+      }
+      nextId = Math.max(0, ...selections.map(s => s.id), 0) + 1;
+
+      history = history.map(snap => snap.map(s => ({
+        id: s.id,
+        pageNum: s.pageNum,
+        x: Math.round(s.x * ratio * 100) / 100,
+        y: Math.round(s.y * ratio * 100) / 100,
+        w: Math.round(s.w * ratio * 100) / 100,
+        h: Math.round(s.h * ratio * 100) / 100,
+        rows: s.rows.map(r => [...r]),
+        originalRows: (s.originalRows || s.rows).map(r => [...r]),
+        vGuides: (s.vGuides || []).map(g => Math.round(g * ratio * 100) / 100),
+        hGuides: (s.hGuides || []).map(g => Math.round(g * ratio * 100) / 100),
+        ...extraState(s, ratio)
+      })));
+
+      updateSidebar();
+      viewer.scrollTop = scrollTop * ratio;
+      viewer.scrollLeft = scrollLeft * ratio;
+    } finally {
+      zoomBusy = false;
+      if (btnIn) btnIn.disabled = false;
+      if (btnOut) btnOut.disabled = false;
+      if (btnReset) btnReset.disabled = false;
+    }
+  }
+
+  document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(currentScale + ZOOM_STEP));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(currentScale - ZOOM_STEP));
+  document.getElementById('btn-zoom-reset').addEventListener('click', () => setZoom(1));
+
+  document.addEventListener('keydown', (e) => {
+    if (!e.ctrlKey || !pdfDoc || zoomBusy) return;
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); setZoom(currentScale + ZOOM_STEP); }
+    else if (e.key === '-') { e.preventDefault(); setZoom(currentScale - ZOOM_STEP); }
+    else if (e.key === '0') { e.preventDefault(); setZoom(1); }
+  });
+
+  function saveHistory() {
+    history = history.slice(0, historyIndex + 1);
+    const snapshot = selections.map(s => ({
+      id: s.id, pageNum: s.pageNum,
+      x: s.x, y: s.y, w: s.w, h: s.h,
+      rows: s.rows.map(r => [...r]),
+      originalRows: (s.originalRows || s.rows).map(r => [...r]),
+      vGuides: [...(s.vGuides || [])],
+      hGuides: [...(s.hGuides || [])],
+      ...extraState(s)
+    }));
+    history.push(snapshot);
+    if (history.length > MAX_HISTORY) history.shift();
+    historyIndex = history.length - 1;
+    updateUndoRedoButtons();
+  }
+
+  function updateUndoRedoButtons() {
+    btnUndo.disabled = historyIndex <= 0;
+    btnRedo.disabled = historyIndex >= history.length - 1;
+  }
+
+  // Remove caixas azuis "órfãs" (seleção que começou mas não terminou e ficou sem botões)
+  function removeOrphanBoxes() {
+    const valid = new Set(selections.map(s => s.box));
+    if (currentSelectionBox && isSelecting) valid.add(currentSelectionBox);
+    viewer.querySelectorAll('.selection-box').forEach(b => { if (!valid.has(b)) b.remove(); });
+  }
+  // Clique em cima de uma caixa órfã apaga ela
+  viewer.addEventListener('mousedown', (e) => {
+    const b = e.target.closest && e.target.closest('.selection-box');
+    if (b && !selections.some(s => s.box === b) && b !== currentSelectionBox) {
+      e.stopPropagation();
+      e.preventDefault();
+      b.remove();
+    }
+  }, true);
+
+  function restoreFromHistory() {
+    removeOrphanBoxes();
+    const snap = history[historyIndex];
+    selections.forEach(s => s.box && s.box.remove());
+    selections = [];
+    guideMode = null;
+    activeSelForMode = null;
+    if (!snap) { updateSidebar(); updateUndoRedoButtons(); return; }
+
+    snap.forEach(s => {
+      const pageData = pages.find(p => p.pageNum === s.pageNum);
+      if (!pageData) return;
+      const box = document.createElement('div');
+      box.className = 'selection-box';
+      box.style.left = s.x + 'px';
+      box.style.top = s.y + 'px';
+      box.style.width = s.w + 'px';
+      box.style.height = s.h + 'px';
+      pageData.wrapper.appendChild(box);
+      const sel = {
+        id: s.id, pageNum: s.pageNum,
+        x: s.x, y: s.y, w: s.w, h: s.h,
+        rows: s.rows.map(r => [...r]),
+        originalRows: (s.originalRows || s.rows).map(r => [...r]),
+        vGuides: [...(s.vGuides || [])],
+        hGuides: [...(s.hGuides || [])],
+        ...extraState(s),
+        box
+      };
+      createToolbar(sel);
+      createResizeHandles(sel);
+      drawGuides(sel);
+      selections.push(sel);
+    });
+    nextId = Math.max(0, ...selections.map(s => s.id), 0) + 1;
+    updateSidebar();
+    updateUndoRedoButtons();
+  }
+
+  btnUndo.addEventListener('click', () => {
+    if (historyIndex <= 0) return;
+    historyIndex--;
+    restoreFromHistory();
+  });
+  btnRedo.addEventListener('click', () => {
+    if (historyIndex >= history.length - 1) return;
+    historyIndex++;
+    restoreFromHistory();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (e.ctrlKey && e.key === 'z') { e.preventDefault(); btnUndo.click(); return; }
+    if (e.ctrlKey && e.key === 'y') { e.preventDefault(); btnRedo.click(); return; }
+
+    const scrollStep = e.shiftKey ? 120 : 60;
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      viewer.scrollBy({ top: -scrollStep, behavior: 'smooth' });
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      viewer.scrollBy({ top: scrollStep, behavior: 'smooth' });
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      viewer.scrollBy({ left: -scrollStep, behavior: 'smooth' });
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      viewer.scrollBy({ left: scrollStep, behavior: 'smooth' });
+    }
+  });
+
+  function applySelectionNow(sel) {
+    if (!sel) return;
+    const pageData = pages.find(p => p.pageNum === sel.pageNum);
+    if (!pageData) return;
+    sel.rows = extractForSel(sel, pageData);
+    snapshotOriginalRows(sel);
+    saveHistory();
+    updateSidebar();
+  }
+
+  document.getElementById('file-input').addEventListener('change', async (e) => {
+    const all = [...e.target.files];
+    if (!all.length) return;
+    const isImg = f => (f.type || '').startsWith('image/');
+    const imgs = all.filter(isImg);
+    const file = all.find(f => !isImg(f));
+    if (!file) {
+      // só prints: o primeiro abre um documento novo, os demais viram páginas seguintes
+      e.target.value = '';
+      imgs.forEach((f, i) => loadPrint(f, i === 0 ? 'new' : 'append'));
+      return;
+    }
+    docPages = [];
+    currentScale = 1; // todo documento novo abre em 100%
+    statusEl.textContent = 'Carregando PDF...';
+    pdfFileName = file.name.replace(/\.pdf$/i, '').trim() || 'dados extraidos';
+    syncFileNameInput();
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      statusEl.textContent = `${pdfDoc.numPages} páginas • ${file.name} • zoom ${Math.round(currentScale * 100)}%`;
+      pages = [];
+      selections = [];
+      history = [];
+      historyIndex = -1;
+      nextId = 1;
+      guideMode = null;
+      activeSelForMode = null;
+      updateSidebar();
+      updateUndoRedoButtons();
+      updateZoomLabel();
+      await renderAllPages();
+      saveHistory();
+      imgs.forEach(f => loadPrint(f, 'append')); // prints escolhidos junto com o PDF entram depois dele
+    } catch (err) {
+      console.error(err);
+      pdfDoc = null;
+      pages = [];
+      selections = [];
+      history = [];
+      historyIndex = -1;
+      statusEl.textContent = 'Não foi possível abrir o PDF';
+      viewer.innerHTML = '';
+      viewer.appendChild(hint);
+      hint.textContent = 'Arquivo inválido ou corrompido. Escolha outro PDF.';
+      hint.classList.add('show');
+      updateSidebar();
+      updateUndoRedoButtons();
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  async function renderAllPages(showHint = true) {
+    viewer.innerHTML = '';
+    viewer.appendChild(hint);
+    pages = [];
+    if (showHint) {
+      hint.textContent = 'Arraste para selecionar • Setas = scroll • Ctrl+clique = coluna • Alt+clique = linha';
+      hint.classList.add('show');
+      setTimeout(() => hint.classList.remove('show'), 7000);
+    }
+
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      await renderPage(i);
+    }
+  }
+
+  async function renderPage(i) {
+    {
+      const page = await pdfDoc.getPage(i);
+      const viewport = page.getViewport({ scale: currentScale });
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'page-wrapper';
+      wrapper.dataset.page = i;
+      wrapper.style.width = viewport.width + 'px';
+      wrapper.style.height = viewport.height + 'px';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const textContent = await page.getTextContent();
+      const textItems = [];
+      for (const item of textContent.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+        const x = tx[4];
+        const y = tx[5];
+        const w = (item.width || 5) * viewport.scale;
+        const h = (item.height || 9) * viewport.scale;
+        textItems.push({
+          str: item.str,
+          x: x,
+          y: y - h,
+          w: w,
+          h: h,
+          cx: x + w / 2,
+          cy: y - h / 2
+        });
+      }
+
+      wrapper.appendChild(canvas);
+      if (page._isPrint) {
+        const del = document.createElement('button');
+        del.className = 'page-del';
+        del.type = 'button';
+        del.textContent = '✕';
+        del.title = 'Excluir este print (e as seleções feitas nele)';
+        del.setAttribute('aria-label', 'Excluir print');
+        del.addEventListener('mousedown', ev => ev.stopPropagation());
+        del.addEventListener('click', ev => { ev.stopPropagation(); deletePage(+wrapper.dataset.page); });
+        wrapper.appendChild(del);
+      }
+      viewer.appendChild(wrapper);
+
+      pages.push({ pageNum: i, canvas, wrapper, viewport, textItems, scale: currentScale });
+      setupSelectionEvents(wrapper, i);
+    }
+  }
+
+  function setupSelectionEvents(wrapper, pageNum) {
+    wrapper.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.sel-toolbar') || e.target.closest('.page-del') || e.target.classList.contains('guide-v') ||
+          e.target.classList.contains('guide-h') || e.target.classList.contains('resize-handle') ||
+          e.target.closest('.selection-box')) return;
+      if (e.ctrlKey || e.altKey) return;
+      if (e.button !== 0) return; // só botão esquerdo
+      e.preventDefault();
+      isSelecting = false;
+      removeOrphanBoxes();
+      isSelecting = true;
+      // posição dentro da página, presa nas bordas (deixa a seleção ir até o fim do print)
+      const clampPt = (cx, cy) => {
+        const r = wrapper.getBoundingClientRect();
+        return { x: Math.max(0, Math.min(r.width, cx - r.left)), y: Math.max(0, Math.min(r.height, cy - r.top)) };
+      };
+      const p0 = clampPt(e.clientX, e.clientY);
+      startX = p0.x;
+      startY = p0.y;
+      currentSelectionBox = document.createElement('div');
+      currentSelectionBox.className = 'selection-box';
+      currentSelectionBox.style.left = startX + 'px';
+      currentSelectionBox.style.top = startY + 'px';
+      currentSelectionBox.style.width = '0';
+      currentSelectionBox.style.height = '0';
+      wrapper.appendChild(currentSelectionBox);
+
+      const update = (cx, cy) => {
+        if (!currentSelectionBox) return;
+        const p = clampPt(cx, cy);
+        currentSelectionBox.style.left = Math.min(startX, p.x) + 'px';
+        currentSelectionBox.style.top = Math.min(startY, p.y) + 'px';
+        currentSelectionBox.style.width = Math.abs(p.x - startX) + 'px';
+        currentSelectionBox.style.height = Math.abs(p.y - startY) + 'px';
+      };
+      const scroller = beginAutoScroll(update);
+      scroller.track(e.clientX, e.clientY);
+      let lastCX = e.clientX, lastCY = e.clientY, ended = false;
+      const end = () => {
+        if (ended) return;
+        ended = true;
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        window.removeEventListener('blur', onBlur);
+        scroller.stop();
+        const p = clampPt(lastCX, lastCY);
+        finishSelection(p.x, p.y);
+      };
+      const onMove = (ev) => {
+        // botão já foi solto fora da janela (ex.: fora do quadro do sistema): fecha a seleção
+        if (ev.buttons === 0) { end(); return; }
+        ev.preventDefault();
+        lastCX = ev.clientX; lastCY = ev.clientY;
+        scroller.track(ev.clientX, ev.clientY);
+        update(ev.clientX, ev.clientY);
+      };
+      const onUp = (ev) => { lastCX = ev.clientX; lastCY = ev.clientY; end(); };
+      const onBlur = () => end();
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      window.addEventListener('blur', onBlur);
+    });
+
+    function finishSelection(endX, endY) {
+      if (!isSelecting || !currentSelectionBox) return;
+      isSelecting = false;
+      const x = Math.min(startX, endX);
+      const y = Math.min(startY, endY);
+      const w = Math.abs(endX - startX);
+      const h = Math.abs(endY - startY);
+
+      if (w < 12 || h < 12) {
+        currentSelectionBox.remove();
+        currentSelectionBox = null;
+        return;
+      }
+
+      const pageData = pages.find(p => p.pageNum === pageNum);
+
+      const autoVGuides = detectColumnGuides(pageData, x, y, w, h);
+      const autoHGuides = detectRowGuides(pageData, x, y, w, h);
+      const rows = extractRowsAndColumns(pageData, x, y, w, h, autoVGuides, autoHGuides);
+
+      const sel = {
+        id: nextId++,
+        pageNum, x, y, w, h,
+        rows,
+        originalRows: rows.map(r => [...r]),
+        vGuides: autoVGuides,
+        hGuides: autoHGuides,
+        box: currentSelectionBox
+      };
+      sel.rows = extractForSel(sel, pageData);
+      sel.originalRows = sel.rows.map(r => [...r]);
+      createToolbar(sel);
+      createResizeHandles(sel);
+      drawGuides(sel);
+      selections.push(sel);
+      saveHistory();
+      updateSidebar();
+      currentSelectionBox = null;
+    }
+  }
+
+  // Rola a área do PDF/print sozinha quando o mouse encosta na borda durante um arraste
+  function beginAutoScroll(onScroll) {
+    let lx = 0, ly = 0;
+    const timer = setInterval(() => {
+      const r = viewer.getBoundingClientRect();
+      const edge = 40;
+      let dx = 0, dy = 0;
+      if (ly > r.bottom - edge) dy = Math.min(30, (ly - (r.bottom - edge)) / 2 + 4);
+      else if (ly < r.top + edge) dy = -Math.min(30, ((r.top + edge) - ly) / 2 + 4);
+      if (lx > r.right - edge) dx = Math.min(30, (lx - (r.right - edge)) / 2 + 4);
+      else if (lx < r.left + edge) dx = -Math.min(30, ((r.left + edge) - lx) / 2 + 4);
+      if (!dx && !dy) return;
+      const t = viewer.scrollTop, l = viewer.scrollLeft;
+      viewer.scrollTop += dy;
+      viewer.scrollLeft += dx;
+      if (viewer.scrollTop !== t || viewer.scrollLeft !== l) onScroll(lx, ly);
+    }, 16);
+    return { track(x, y) { lx = x; ly = y; }, stop() { clearInterval(timer); } };
+  }
+
+  function mergeGuides(list, minDist) {
+    if (!list.length) return [];
+    const sorted = list.map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+    const out = [sorted[0]];
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] - out[out.length - 1] > minDist) out.push(sorted[i]);
+    }
+    return out.map(n => Math.round(n));
+  }
+
+  function detectColumnGuides(pageData, selX, selY, selW, selH) {
+    const items = pageData.textItems;
+    const colGap = parseInt(document.getElementById('col-gap').value) || 8;
+    const margin = 0.5;
+
+    const selected = items.filter(it =>
+      it.cx >= (selX + margin) && it.cx <= (selX + selW - margin) &&
+      it.cy >= (selY + margin) && it.cy <= (selY + selH - margin)
+    );
+    if (selected.length < 2) return [];
+
+    selected.sort((a, b) => a.cx - b.cx);
+
+    const gaps = [];
+    for (let i = 1; i < selected.length; i++) {
+      const prev = selected[i - 1];
+      const curr = selected[i];
+      const gap = curr.x - (prev.x + prev.w);
+      if (gap > colGap) {
+        const guideX = (prev.x + prev.w + curr.x) / 2;
+        gaps.push({ x: guideX, gap });
+      }
+    }
+
+    gaps.sort((a, b) => a.x - b.x);
+    const filtered = [];
+    for (const g of gaps) {
+      if (filtered.length === 0 || g.x - filtered[filtered.length - 1] > 8) {
+        filtered.push(Math.round(g.x));
+      }
+    }
+
+    return filtered.filter(x => x > selX + 5 && x < selX + selW - 5);
+  }
+
+  function detectRowGuides(pageData, selX, selY, selW, selH) {
+    const items = pageData.textItems;
+    const lineThreshold = 6;
+    const margin = 0.5;
+
+    const selected = items.filter(it =>
+      it.cx >= (selX + margin) && it.cx <= (selX + selW - margin) &&
+      it.cy >= (selY + margin) && it.cy <= (selY + selH - margin)
+    );
+    if (selected.length < 2) return [];
+
+    selected.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+
+    const lineClusters = [];
+    let currentCluster = [selected[0]];
+    let lastCy = selected[0].cy;
+
+    for (let i = 1; i < selected.length; i++) {
+      if (Math.abs(selected[i].cy - lastCy) > lineThreshold) {
+        lineClusters.push(currentCluster);
+        currentCluster = [];
+        lastCy = selected[i].cy;
+      }
+      currentCluster.push(selected[i]);
+    }
+    if (currentCluster.length) lineClusters.push(currentCluster);
+
+    if (lineClusters.length < 2) return [];
+
+    const guides = [];
+    for (let i = 0; i < lineClusters.length - 1; i++) {
+      const prevCluster = lineClusters[i];
+      const nextCluster = lineClusters[i + 1];
+
+      const prevBottom = Math.max(...prevCluster.map(it => it.y + it.h));
+      const nextTop = Math.min(...nextCluster.map(it => it.y));
+
+      const mid = (prevBottom + nextTop) / 2;
+
+      if (mid > selY + 4 && mid < selY + selH - 4) {
+        guides.push(Math.round(mid));
+      }
+    }
+
+    guides.sort((a, b) => a - b);
+    const filtered = [];
+    for (const g of guides) {
+      if (filtered.length === 0 || g - filtered[filtered.length - 1] > 5) {
+        filtered.push(g);
+      }
+    }
+
+    return filtered;
+  }
+
+  function createToolbar(sel) {
+    const bar = document.createElement('div');
+    bar.className = 'sel-toolbar';
+    bar.innerHTML = `
+      <button data-mode="v" title="Ativar modo: clique dentro para adicionar coluna">+ |</button>
+      <button data-mode="h" title="Ativar modo: clique dentro para adicionar linha">+ —</button>
+      <button class="danger" data-action="del" title="Excluir">✕</button>
+      <span class="mode-info" style="display:none;"></span>
+    `;
+    const [btnV, btnH, btnDel, modeInfo] = bar.querySelectorAll('button, .mode-info');
+
+    btnV.onclick = (e) => {
+      e.stopPropagation();
+      toggleGuideMode(sel, 'v', btnV, btnH, modeInfo);
+    };
+    btnH.onclick = (e) => {
+      e.stopPropagation();
+      toggleGuideMode(sel, 'h', btnH, btnV, modeInfo);
+    };
+    btnDel.onclick = (e) => {
+      e.stopPropagation();
+      removeSelection(sel.id);
+    };
+
+    sel.box.addEventListener('click', (e) => {
+      if (e.target.classList.contains('guide-v') || e.target.classList.contains('guide-h') ||
+          e.target.classList.contains('resize-handle') || e.target.closest('.sel-toolbar')) return;
+      
+      const rect = sel.box.getBoundingClientRect();
+      
+      if (e.ctrlKey) {
+        e.stopPropagation();
+        e.preventDefault();
+        const relX = e.clientX - rect.left;
+        if (relX > 2 && relX < sel.w - 2) {
+          const absX = Math.round(sel.x + relX);
+          if (!sel.vGuides.includes(absX)) {
+            sel.vGuides.push(absX);
+            sel.vGuides.sort((a,b)=>a-b);
+            drawGuides(sel);
+            applySelectionNow(sel);
+          }
+        }
+        return;
+      }
+      if (e.altKey) {
+        e.stopPropagation();
+        e.preventDefault();
+        const relY = e.clientY - rect.top;
+        if (relY > 2 && relY < sel.h - 2) {
+          const absY = Math.round(sel.y + relY);
+          if (!sel.hGuides.includes(absY)) {
+            sel.hGuides.push(absY);
+            sel.hGuides.sort((a,b)=>a-b);
+            drawGuides(sel);
+            applySelectionNow(sel);
+          }
+        }
+        return;
+      }
+      
+      if (!guideMode || activeSelForMode !== sel) return;
+      e.stopPropagation();
+      const modeNow = guideMode;
+      exitGuideMode(); // insere uma vez só e desliga o modo
+      if (modeNow === 'v') {
+        const relX = e.clientX - rect.left;
+        if (relX > 2 && relX < sel.w - 2) {
+          const absX = Math.round(sel.x + relX);
+          if (!sel.vGuides.includes(absX)) {
+            sel.vGuides.push(absX);
+            sel.vGuides.sort((a,b)=>a-b);
+            drawGuides(sel);
+            applySelectionNow(sel);
+          }
+        }
+      } else if (modeNow === 'h') {
+        const relY = e.clientY - rect.top;
+        if (relY > 2 && relY < sel.h - 2) {
+          const absY = Math.round(sel.y + relY);
+          if (!sel.hGuides.includes(absY)) {
+            sel.hGuides.push(absY);
+            sel.hGuides.sort((a,b)=>a-b);
+            drawGuides(sel);
+            applySelectionNow(sel);
+          }
+        }
+      }
+    });
+
+    sel.box.appendChild(bar);
+    sel._btnV = btnV;
+    sel._btnH = btnH;
+    sel._modeInfo = modeInfo;
+  }
+
+  // desliga o modo "+ |" / "+ —" em todas as seleções
+  function exitGuideMode() {
+    guideMode = null;
+    activeSelForMode = null;
+    selections.forEach(s => {
+      if (s._btnV) s._btnV.classList.remove('active-mode');
+      if (s._btnH) s._btnH.classList.remove('active-mode');
+      if (s.box) s.box.classList.remove('mode-v', 'mode-h');
+      if (s._modeInfo) s._modeInfo.style.display = 'none';
+    });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && guideMode) exitGuideMode(); });
+
+  function toggleGuideMode(sel, mode, btnThis, btnOther, modeInfo) {
+    if (guideMode === mode && activeSelForMode === sel) {
+      guideMode = null;
+      activeSelForMode = null;
+      btnThis.classList.remove('active-mode');
+      sel.box.classList.remove('mode-v', 'mode-h');
+      modeInfo.style.display = 'none';
+      return;
+    }
+    selections.forEach(s => {
+      if (s._btnV) s._btnV.classList.remove('active-mode');
+      if (s._btnH) s._btnH.classList.remove('active-mode');
+      if (s.box) s.box.classList.remove('mode-v', 'mode-h');
+      if (s._modeInfo) s._modeInfo.style.display = 'none';
+    });
+    guideMode = mode;
+    activeSelForMode = sel;
+    btnThis.classList.add('active-mode');
+    btnOther.classList.remove('active-mode');
+    sel.box.classList.add(mode === 'v' ? 'mode-v' : 'mode-h');
+    modeInfo.style.display = 'inline';
+    modeInfo.textContent = mode === 'v' ? 'Clique para colocar COLUNA' : 'Clique para colocar LINHA';
+  }
+
+  function createResizeHandles(sel) {
+    const positions = ['nw','ne','sw','se','n','s','w','e'];
+    positions.forEach(pos => {
+      const h = document.createElement('div');
+      h.className = 'resize-handle ' + pos;
+      h.dataset.pos = pos;
+      sel.box.appendChild(h);
+
+      h.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const startMX = e.clientX;
+        const startMY = e.clientY;
+        const origX = sel.x, origY = sel.y, origW = sel.w, origH = sel.h;
+        const startST = viewer.scrollTop, startSL = viewer.scrollLeft;
+        const pageEl = sel.box.parentElement;
+        const PW = pageEl.clientWidth, PH = pageEl.clientHeight;
+
+        const resizeTo = (cx, cy) => {
+          const dx = cx - startMX + (viewer.scrollLeft - startSL);
+          const dy = cy - startMY + (viewer.scrollTop - startST);
+          let nx = origX, ny = origY, nw = origW, nh = origH;
+
+          // limitado às bordas da página: dá para ir exatamente até o fim do print
+          if (pos.includes('e')) nw = Math.max(20, Math.min(PW - origX, origW + dx));
+          if (pos.includes('w')) { nx = Math.max(0, Math.min(origX + origW - 20, origX + dx)); nw = origX + origW - nx; }
+          if (pos.includes('s')) nh = Math.max(20, Math.min(PH - origY, origH + dy));
+          if (pos.includes('n')) { ny = Math.max(0, Math.min(origY + origH - 20, origY + dy)); nh = origY + origH - ny; }
+
+          sel.x = nx; sel.y = ny; sel.w = nw; sel.h = nh;
+          sel.box.style.left = nx + 'px';
+          sel.box.style.top = ny + 'px';
+          sel.box.style.width = nw + 'px';
+          sel.box.style.height = nh + 'px';
+          drawGuides(sel);
+        };
+        const scroller = beginAutoScroll(resizeTo);
+        scroller.track(e.clientX, e.clientY);
+        const onMove = (ev) => { scroller.track(ev.clientX, ev.clientY); resizeTo(ev.clientX, ev.clientY); };
+
+        const onUp = () => {
+          scroller.stop();
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+          const pageData = pages.find(p => p.pageNum === sel.pageNum);
+          if (!pageData) return;
+
+          // mantém só as guias que já existem (não cria colunas/linhas novas ao mudar a área)
+          sel.vGuides = sel.vGuides.filter(gx => gx > sel.x + 2 && gx < sel.x + sel.w - 2);
+          sel.hGuides = sel.hGuides.filter(gy => gy > sel.y + 2 && gy < sel.y + sel.h - 2);
+
+          drawGuides(sel);
+          sel.rows = extractForSel(sel, pageData);
+          snapshotOriginalRows(sel);
+          saveHistory();
+          updateSidebar();
+        };
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+    });
+  }
+
+  function drawGuides(sel) {
+    sel.box.querySelectorAll('.guide-v, .guide-h').forEach(g => g.remove());
+
+    sel.vGuides.forEach((absX, i) => {
+      const relX = absX - sel.x;
+      if (relX < 1 || relX > sel.w - 1) return;
+      const g = document.createElement('div');
+      g.className = 'guide-v';
+      g.style.left = relX + 'px';
+      g.title = 'Arraste • Duplo-clique remove';
+      g.onmousedown = (e) => {
+        e.stopPropagation(); e.preventDefault();
+        const start = e.clientX;
+        const origAbs = sel.vGuides[i];
+        const move = (ev) => {
+          const newAbs = Math.round(origAbs + (ev.clientX - start));
+          const clamped = Math.max(sel.x + 1, Math.min(sel.x + sel.w - 1, newAbs));
+          sel.vGuides[i] = clamped;
+          g.style.left = (clamped - sel.x) + 'px';
+        };
+        const up = () => {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+          applySelectionNow(sel);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      };
+      g.ondblclick = (e) => {
+        e.stopPropagation();
+        sel.vGuides.splice(i, 1);
+        drawGuides(sel);
+        applySelectionNow(sel);
+      };
+      sel.box.appendChild(g);
+    });
+
+    sel.hGuides.forEach((absY, i) => {
+      const relY = absY - sel.y;
+      if (relY < 1 || relY > sel.h - 1) return;
+      const g = document.createElement('div');
+      g.className = 'guide-h';
+      g.style.top = relY + 'px';
+      g.title = 'Arraste • Duplo-clique remove';
+      g.onmousedown = (e) => {
+        e.stopPropagation(); e.preventDefault();
+        const start = e.clientY;
+        const origAbs = sel.hGuides[i];
+        const move = (ev) => {
+          const newAbs = Math.round(origAbs + (ev.clientY - start));
+          const clamped = Math.max(sel.y + 1, Math.min(sel.y + sel.h - 1, newAbs));
+          sel.hGuides[i] = clamped;
+          g.style.top = (clamped - sel.y) + 'px';
+        };
+        const up = () => {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+          applySelectionNow(sel);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      };
+      g.ondblclick = (e) => {
+        e.stopPropagation();
+        sel.hGuides.splice(i, 1);
+        drawGuides(sel);
+        applySelectionNow(sel);
+      };
+      sel.box.appendChild(g);
+    });
+  }
+
+  function extractRowsAndColumns(pageData, selX, selY, selW, selH, vGuides = [], hGuides = [], meta = null) {
+    const items = pageData.textItems;
+    const colGap = parseInt(document.getElementById('col-gap').value) || 8;
+    const margin = 0.5;
+
+    const selected = items.filter(it =>
+      it.cx >= (selX + margin) && it.cx <= (selX + selW - margin) &&
+      it.cy >= (selY + margin) && it.cy <= (selY + selH - margin)
+    );
+    if (selected.length === 0) return [['']];
+
+    const activeV = vGuides.filter(gx => gx > selX + 2 && gx < selX + selW - 2).sort((a,b)=>a-b);
+    const activeH = hGuides.filter(gy => gy > selY + 2 && gy < selY + selH - 2).sort((a,b)=>a-b);
+
+    let lines = [];
+    const lineSpans = [];
+    if (activeH.length > 0) {
+      const bounds = [selY, ...activeH, selY + selH];
+      for (let i = 0; i < bounds.length - 1; i++) {
+        const y0 = bounds[i];
+        const y1 = bounds[i + 1];
+        const lineItems = selected.filter(it => it.cy >= y0 && it.cy < y1);
+        if (lineItems.length) { lines.push(lineItems); lineSpans.push([y0, y1]); }
+      }
+    } else {
+      selected.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+      let cur = [selected[0]];
+      let lastCy = selected[0].cy;
+      for (let i = 1; i < selected.length; i++) {
+        if (Math.abs(selected[i].cy - lastCy) > 6) {
+          lines.push(cur); cur = []; lastCy = selected[i].cy;
+        }
+        cur.push(selected[i]);
+      }
+      if (cur.length) lines.push(cur);
+      lines.forEach(l => lineSpans.push([Math.min(...l.map(it => it.y)) - 2, Math.max(...l.map(it => it.y + it.h)) + 2]));
+    }
+    if (meta) {
+      meta.rowSpans = lineSpans;
+      if (activeV.length > 0) {
+        const b = [selX, ...activeV, selX + selW];
+        meta.colSpans = b.slice(0, -1).map((x0, i) => [x0, b[i + 1]]);
+      } else meta.colSpans = null;
+    }
+
+    const rows = lines.map(lineItems => {
+      lineItems.sort((a, b) => a.cx - b.cx);
+      if (activeV.length > 0) {
+        const bounds = [selX, ...activeV, selX + selW];
+        return bounds.slice(0, -1).map((_, i) => {
+          const x0 = bounds[i];
+          const x1 = bounds[i + 1];
+          return lineItems.filter(it => it.cx >= x0 && it.cx < x1).map(it => it.str).join(' ').trim();
+        });
+      }
+      if (!lineItems.length) return [''];
+      const cols = [];
+      let current = lineItems[0].str;
+      let lastRight = lineItems[0].x + lineItems[0].w;
+      for (let i = 1; i < lineItems.length; i++) {
+        const it = lineItems[i];
+        if (it.x - lastRight > colGap) {
+          cols.push(current.trim());
+          current = it.str;
+        } else {
+          current += (current.endsWith(' ') || it.str.startsWith(' ') ? '' : ' ') + it.str;
+        }
+        lastRight = it.x + it.w;
+      }
+      cols.push(current.trim());
+      return cols;
+    });
+
+    const maxCols = Math.max(...rows.map(r => r.length), 1);
+    return rows.map(r => { while (r.length < maxCols) r.push(''); return r; });
+  }
+
+  // Extrai a área respeitando as linhas/colunas que o usuário já excluiu na tabela
+  // (assim, ao mexer na área, elas não voltam e não surgem colunas/linhas novas)
+  function extractForSel(sel, pageData) {
+    const meta = {};
+    let rows = extractRowsAndColumns(pageData, sel.x, sel.y, sel.w, sel.h, sel.vGuides || [], sel.hGuides || [], meta);
+    let rowSpans = (meta.rowSpans && meta.rowSpans.length === rows.length) ? meta.rowSpans : rows.map(() => null);
+    let colSpans = (meta.colSpans && rows[0] && meta.colSpans.length === rows[0].length) ? meta.colSpans : null;
+    const rc = sel.removedCols || [], rr = sel.removedRows || [];
+    if (colSpans && rc.length) {
+      const keep = colSpans.map(sp => !rc.some(x => x >= sp[0] && x < sp[1]));
+      if (keep.some(Boolean)) {
+        rows = rows.map(r => r.filter((_, i) => keep[i]));
+        colSpans = colSpans.filter((_, i) => keep[i]);
+      }
+    }
+    if (rr.length) {
+      const keep = rowSpans.map(sp => !sp || !rr.some(y => y >= sp[0] && y <= sp[1]));
+      if (keep.some(Boolean)) {
+        rows = rows.filter((_, i) => keep[i]);
+        rowSpans = rowSpans.filter((_, i) => keep[i]);
+      }
+    }
+    sel.colSpans = colSpans;
+    sel.rowSpans = rowSpans;
+    return rows;
+  }
+  function removeRowAt(sel, ri) {
+    const sp = sel.rowSpans && sel.rowSpans[ri];
+    if (sp) (sel.removedRows = sel.removedRows || []).push((sp[0] + sp[1]) / 2);
+    if (sel.rowSpans) sel.rowSpans.splice(ri, 1);
+    sel.rows.splice(ri, 1);
+    if (sel.originalRows && sel.originalRows.length > ri) sel.originalRows.splice(ri, 1);
+  }
+  function removeColAt(sel, ci) {
+    const sp = sel.colSpans && sel.colSpans[ci];
+    if (sp) (sel.removedCols = sel.removedCols || []).push((sp[0] + sp[1]) / 2);
+    if (sel.colSpans) sel.colSpans.splice(ci, 1);
+    sel.rows.forEach(r => { if (ci >= 0 && ci < r.length) r.splice(ci, 1); });
+    if (sel.originalRows) sel.originalRows.forEach(r => { if (ci >= 0 && ci < r.length) r.splice(ci, 1); });
+  }
+  // dados extras guardados no histórico / zoom (r = fator de escala)
+  function extraState(s, r = 1) {
+    const sc = v => Math.round(v * r * 100) / 100;
+    return {
+      removedCols: (s.removedCols || []).map(sc),
+      removedRows: (s.removedRows || []).map(sc),
+      colSpans: s.colSpans ? s.colSpans.map(sp => sp ? sp.map(sc) : null) : null,
+      rowSpans: s.rowSpans ? s.rowSpans.map(sp => sp ? sp.map(sc) : null) : null
+    };
+  }
+
+  function getUnifiedRows() {
+    if (!selections.length) return [];
+    const maxCols = Math.max(...selections.map(s => s.rows[0]?.length || 0), 1);
+    const all = [];
+    getOrderedSelections().forEach(sel => {
+      sel.rows.forEach(row => {
+        const r = [...row];
+        while (r.length < maxCols) r.push('');
+        all.push(r);
+      });
+    });
+    return all;
+  }
+
+  function colLetter(index) {
+    let n = index;
+    let s = '';
+    do {
+      s = String.fromCharCode(65 + (n % 26)) + s;
+      n = Math.floor(n / 26) - 1;
+    } while (n >= 0);
+    return s;
+  }
+
+  function getOrderedSelections() {
+    return selections.slice().sort((a, b) => {
+      if (a.pageNum !== b.pageNum) return a.pageNum - b.pageNum;
+      if (Math.abs(a.y - b.y) > 2) return a.y - b.y;
+      return a.x - b.x;
+    });
+  }
+
+  function mapUnifiedRowIndex(ri) {
+    let count = 0;
+    for (const sel of getOrderedSelections()) {
+      if (ri < count + sel.rows.length) {
+        return { sel, localRi: ri - count };
+      }
+      count += sel.rows.length;
+    }
+    return null;
+  }
+
+  function updateSidebar() {
+    selCountEl.textContent = selections.length + (selections.length === 1 ? ' área' : ' áreas');
+    if (selections.length === 0) {
+      extractedDiv.innerHTML = `
+        <div class="empty-msg">
+          <b>Como usar:</b><br><br>
+          1. Abra o PDF ou prints (ou cole prints com <b>Ctrl+V</b> — pode colar vários)<br>
+          2. <b>Clique e arraste</b> → a seleção já mostra colunas e linhas detectadas (guias roxas)<br>
+          3. <b>Ctrl + clique</b> dentro da seleção → adiciona coluna<br>
+          4. <b>Alt + clique</b> dentro da seleção → adiciona linha<br>
+          5. Ou use os botões <b>+ |</b> / <b>+ —</b> e clique onde falta<br>
+          6. Arraste as guias para ajustar • Arraste as bolinhas rosa para redimensionar<br>
+          7. Use os ✕ na tabela para excluir linha ou coluna • Desfazer / Refazer no topo
+        </div>`;
+      return;
+    }
+
+    extractedDiv.innerHTML = '';
+
+    if (tableMode === 'unified') {
+      const unified = getUnifiedRows();
+      const maxCols = unified[0]?.length || 0;
+
+      const block = document.createElement('div');
+      block.className = 'result-block';
+
+      const header = document.createElement('div');
+      header.className = 'result-header';
+      header.innerHTML = `
+        <span>
+          <span class="order">∑</span>
+          Tabela unificada • ${unified.length} linhas × ${maxCols} colunas
+          • ${selections.length} seleção(ões)
+        </span>
+      `;
+      block.appendChild(header);
+
+      const table = document.createElement('table');
+      table.className = 'result-table';
+
+      if (maxCols > 0) {
+        const thead = document.createElement('thead');
+        const thr = document.createElement('tr');
+        const thNum = document.createElement('th');
+        thNum.className = 'row-num';
+        thNum.textContent = '#';
+        thr.appendChild(thNum);
+        for (let ci = 0; ci < maxCols; ci++) {
+          const th = document.createElement('th');
+          const letter = colLetter(ci);
+          th.className = 'fmt-target';
+          th.title = currentFormat ? 'Clique para aplicar formato na coluna ' + letter : 'Coluna ' + letter;
+          th.innerHTML = '<span class="col-letter">' + letter + '</span> <button class="del-btn" title="Excluir coluna ' + letter + '" onclick="event.stopPropagation();deleteUnifiedCol(' + ci + ')">✕</button>';
+          th.addEventListener('click', (e) => {
+            if (e.target.closest('.del-btn')) return;
+            if (currentFormat) applyFormatToColumn(ci);
+          });
+          thr.appendChild(th);
+        }
+        const thEmpty = document.createElement('th');
+        thEmpty.style.width = '28px';
+        thr.appendChild(thEmpty);
+        thead.appendChild(thr);
+        table.appendChild(thead);
+      }
+
+      unified.forEach((row, ri) => {
+        const tr = document.createElement('tr');
+        const tdNum = document.createElement('td');
+        tdNum.className = 'row-num';
+        tdNum.textContent = ri + 1;
+        tr.appendChild(tdNum);
+
+        row.forEach((cell, ci) => {
+          const td = document.createElement('td');
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = cell;
+          input.addEventListener('input', e => {
+            const mapped = mapUnifiedRowIndex(ri);
+            if (!mapped) return;
+            const { sel, localRi } = mapped;
+            while (sel.rows[localRi].length <= ci) sel.rows[localRi].push('');
+            sel.rows[localRi][ci] = e.target.value;
+          });
+          input.addEventListener('change', saveHistory);
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const tdDel = document.createElement('td');
+        tdDel.className = 'col-del-cell';
+        tdDel.innerHTML = '<button class="del-btn" title="Excluir linha ' + (ri + 1) + '" onclick="deleteUnifiedRow(' + ri + ')">✕</button>';
+        tr.appendChild(tdDel);
+
+        table.appendChild(tr);
+      });
+      block.appendChild(table);
+
+      const actions = document.createElement('div');
+      actions.className = 'row-actions';
+      actions.innerHTML = `
+        <button onclick="addUnifiedRow()">+ Linha</button>
+        <button onclick="addUnifiedCol()">+ Coluna</button>
+        <span style="font-size:0.72rem;color:#64748b;margin-left:6px;">Colunas A B C… • ✕ no cabeçalho = exclui coluna • ✕ na linha = exclui linha</span>
+      `;
+      block.appendChild(actions);
+      extractedDiv.appendChild(block);
+      return;
+    }
+
+    selections.forEach((sel, index) => {
+      const block = document.createElement('div');
+      block.className = 'result-block';
+      block.dataset.id = sel.id;
+
+      const header = document.createElement('div');
+      header.className = 'result-header';
+      header.innerHTML = `
+        <span>
+          <span class="order">${index + 1}</span>
+          Página ${sel.pageNum} • ${sel.rows.length}×${sel.rows[0]?.length || 0}
+          ${sel.vGuides.length ? ` • ${sel.vGuides.length} col` : ''}
+          ${sel.hGuides.length ? ` • ${sel.hGuides.length} lin` : ''}
+        </span>
+        <button class="danger" style="padding:2px 7px;font-size:0.7rem;" onclick="removeSelection(${sel.id})">✕</button>
+      `;
+      block.appendChild(header);
+
+      const table = document.createElement('table');
+      table.className = 'result-table';
+      const maxCols = sel.rows[0]?.length || 0;
+
+      if (maxCols > 0) {
+        const thead = document.createElement('thead');
+        const thr = document.createElement('tr');
+        const thNum = document.createElement('th');
+        thNum.className = 'row-num';
+        thNum.textContent = '#';
+        thr.appendChild(thNum);
+        for (let ci = 0; ci < maxCols; ci++) {
+          const th = document.createElement('th');
+          const letter = colLetter(ci);
+          th.className = 'fmt-target';
+          th.title = currentFormat ? 'Clique para aplicar formato na coluna ' + letter : 'Coluna ' + letter;
+          th.innerHTML = '<span class="col-letter">' + letter + '</span> <button class="del-btn" title="Excluir coluna ' + letter + '" onclick="event.stopPropagation();deleteCol(' + sel.id + ', ' + ci + ')">✕</button>';
+          th.addEventListener('click', (e) => {
+            if (e.target.closest('.del-btn')) return;
+            if (currentFormat) applyFormatToColumn(ci);
+          });
+          thr.appendChild(th);
+        }
+        const thEmpty = document.createElement('th');
+        thEmpty.style.width = '28px';
+        thr.appendChild(thEmpty);
+        thead.appendChild(thr);
+        table.appendChild(thead);
+      }
+
+      sel.rows.forEach((row, ri) => {
+        const tr = document.createElement('tr');
+        const tdNum = document.createElement('td');
+        tdNum.className = 'row-num';
+        tdNum.textContent = ri + 1;
+        tr.appendChild(tdNum);
+
+        row.forEach((cell, ci) => {
+          const td = document.createElement('td');
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = cell;
+          input.addEventListener('input', e => { sel.rows[ri][ci] = e.target.value; });
+          input.addEventListener('change', saveHistory);
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const tdDel = document.createElement('td');
+        tdDel.className = 'col-del-cell';
+        tdDel.innerHTML = '<button class="del-btn" title="Excluir linha ' + (ri + 1) + '" onclick="deleteRow(' + sel.id + ', ' + ri + ')">✕</button>';
+        tr.appendChild(tdDel);
+
+        table.appendChild(tr);
+      });
+      block.appendChild(table);
+
+      const actions = document.createElement('div');
+      actions.className = 'row-actions';
+      actions.innerHTML = `
+        <button onclick="addRow(${sel.id})">+ Linha</button>
+        <button onclick="addCol(${sel.id})">+ Coluna</button>
+        <button class="secondary" onclick="removeLastRow(${sel.id})">− Última linha</button>
+        <button class="secondary" onclick="removeLastCol(${sel.id})">− Última coluna</button>
+      `;
+      block.appendChild(actions);
+      extractedDiv.appendChild(block);
+    });
+  }
+
+  window.removeSelection = function(id) {
+    const idx = selections.findIndex(s => s.id === id);
+    if (idx === -1) return;
+    if (selections[idx].box) selections[idx].box.remove();
+    if (activeSelForMode && activeSelForMode.id === id) {
+      guideMode = null;
+      activeSelForMode = null;
+    }
+    selections.splice(idx, 1);
+    saveHistory();
+    updateSidebar();
+  };
+  window.addRow = function(id) {
+    const sel = selections.find(s => s.id === id);
+    if (!sel) return;
+    sel.rows.push(Array(sel.rows[0]?.length || 1).fill(''));
+    if (sel.rowSpans) sel.rowSpans.push(null);
+    saveHistory(); updateSidebar();
+  };
+  window.addCol = function(id) {
+    const sel = selections.find(s => s.id === id);
+    if (!sel) return;
+    sel.rows.forEach(r => r.push(''));
+    if (sel.colSpans) sel.colSpans.push(null);
+    saveHistory(); updateSidebar();
+  };
+  window.removeLastRow = function(id) {
+    const sel = selections.find(s => s.id === id);
+    if (!sel || sel.rows.length <= 1) return;
+    removeRowAt(sel, sel.rows.length - 1);
+    saveHistory(); updateSidebar();
+  };
+  window.removeLastCol = function(id) {
+    const sel = selections.find(s => s.id === id);
+    if (!sel || (sel.rows[0]?.length || 0) <= 1) return;
+    removeColAt(sel, sel.rows[0].length - 1);
+    saveHistory(); updateSidebar();
+  };
+
+  window.deleteRow = function(id, ri) {
+    const sel = selections.find(s => s.id === id);
+    if (!sel || ri < 0 || ri >= sel.rows.length) return;
+    if (sel.rows.length <= 1) return;
+    removeRowAt(sel, ri);
+    saveHistory(); updateSidebar();
+  };
+
+  window.deleteCol = function(id, ci) {
+    const sel = selections.find(s => s.id === id);
+    if (!sel || !sel.rows.length) return;
+    if ((sel.rows[0]?.length || 0) <= 1) return;
+    removeColAt(sel, ci);
+    saveHistory(); updateSidebar();
+  };
+
+  window.deleteUnifiedRow = function(ri) {
+    const mapped = mapUnifiedRowIndex(ri);
+    if (!mapped) return;
+    const { sel, localRi } = mapped;
+    if (sel.rows.length <= 1) {
+      removeSelection(sel.id);
+      return;
+    }
+    removeRowAt(sel, localRi);
+    saveHistory(); updateSidebar();
+  };
+
+  window.deleteUnifiedCol = function(ci) {
+    if (!selections.length) return;
+    const maxCols = Math.max(...selections.map(s => s.rows[0]?.length || 0), 1);
+    if (maxCols <= 1) return;
+    selections.forEach(sel => {
+      if (ci < (sel.rows[0]?.length || 0)) removeColAt(sel, ci);
+    });
+    saveHistory(); updateSidebar();
+  };
+
+  window.addUnifiedRow = function() {
+    if (!selections.length) return;
+    const last = selections[selections.length - 1];
+    const cols = last.rows[0]?.length || 1;
+    last.rows.push(Array(cols).fill(''));
+    if (last.rowSpans) last.rowSpans.push(null);
+    saveHistory(); updateSidebar();
+  };
+
+  window.addUnifiedCol = function() {
+    if (!selections.length) return;
+    selections.forEach(sel => {
+      sel.rows.forEach(r => r.push(''));
+      if (sel.colSpans) sel.colSpans.push(null);
+    });
+    saveHistory(); updateSidebar();
+  };
+
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    selections.forEach(s => s.box && s.box.remove());
+    selections = [];
+    removeOrphanBoxes();
+    guideMode = null;
+    activeSelForMode = null;
+    saveHistory(); updateSidebar();
+  });
+  document.getElementById('btn-clear-results').addEventListener('click', () => {
+    selections.forEach(s => s.box && s.box.remove());
+    selections = [];
+    removeOrphanBoxes();
+    guideMode = null;
+    activeSelForMode = null;
+    saveHistory(); updateSidebar();
+  });
+
+  async function copyText(text, successMessage) {
+    try {
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {
+          console.warn('Clipboard API indisponível; usando fallback.', err);
+        }
+      }
+      if (!copied) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try {
+          if (!document.execCommand('copy')) throw new Error('cópia recusada');
+        } finally {
+          area.remove();
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Não foi possível copiar. Selecione e copie o conteúdo manualmente.');
+    }
+  }
+
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    if (!selections.length) return alert('Nenhuma seleção');
+    let texts;
+    if (tableMode === 'unified') {
+      const unified = getUnifiedRows();
+      texts = unified.map(r => r.map(cleanCell).join('\t')).join('\n');
+    } else {
+      texts = selections.map((sel, i) =>
+        `=== ${i+1} (Pág. ${sel.pageNum}) ===\n` + sel.rows.map(r => r.map(cleanCell).join('\t')).join('\n')
+      ).join('\n\n');
+    }
+    copyText(texts, tableMode === 'unified' ? 'Tabela unificada copiada!' : 'Copiado na ordem das seleções!');
+  });
+
+  function cleanCell(val) {
+    if (val == null) return '';
+    return String(val)
+      .replace(/[\r\n\t\v\f]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  /**
+   * Converte texto para número real quando parecer valor numérico
+   * (aceita formato BR: 1.234,56 / 1234,56 e US: 1234.56 / 1234).
+   * Retorna o número (para o Excel gravar como número) ou a string limpa.
+   */
+  function toExcelValue(val) {
+    const cleaned = cleanCell(val);
+    if (cleaned === '') return '';
+
+    const noSpaces = cleaned.replace(/\s/g, '');
+
+    // Padrão BR com pontos de milhar e vírgula decimal: -1.234.567,89
+    // ou só vírgula decimal: -1234,89
+    // ou inteiro / decimal US: -1234 / -1234.56
+    let normalized = null;
+
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(noSpaces) || /^-?\d+,\d+$/.test(noSpaces)) {
+      // Formato brasileiro → remove pontos de milhar e troca vírgula por ponto
+      normalized = noSpaces.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?\d+(\.\d+)?$/.test(noSpaces)) {
+      // Já está em formato numérico simples (inteiro ou decimal com ponto)
+      normalized = noSpaces;
+    }
+
+    if (normalized !== null) {
+      const num = parseFloat(normalized);
+      if (!isNaN(num) && isFinite(num)) return num;
+    }
+
+    return cleaned;
+  }
+
+  function safeFileBase(fallback = 'dados extraidos', maxLength = 120) {
+    return (pdfFileName || fallback)
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .substring(0, maxLength) || fallback;
+  }
+
+  document.getElementById('btn-export').addEventListener('click', () => {
+    if (!selections.length) return alert('Nenhuma seleção');
+    if (typeof XLSX === 'undefined') {
+      alert('Biblioteca Excel não carregou. Verifique a conexão com a internet.');
+      return;
+    }
+
+    const wb = XLSX.utils.book_new();
+
+    if (tableMode === 'unified') {
+      const unified = getUnifiedRows();
+      const maxCols = Math.max(...unified.map(r => r.length), 1);
+      const data = unified.map(row => {
+        const r = row.map(toExcelValue);
+        while (r.length < maxCols) r.push('');
+        return r;
+      });
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      ws['!cols'] = Array(maxCols).fill({ wch: 18 });
+      XLSX.utils.book_append_sheet(wb, ws, 'Dados');
+    } else {
+      selections.forEach((sel, i) => {
+        const maxCols = Math.max(...sel.rows.map(r => r.length), 1);
+        const data = sel.rows.map(row => {
+          const r = row.map(toExcelValue);
+          while (r.length < maxCols) r.push('');
+          return r;
+        });
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        ws['!cols'] = Array(maxCols).fill({ wch: 18 });
+        const sheetName = (`Sel${i + 1}_P${sel.pageNum}`).substring(0, 31);
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      });
+    }
+
+    const safeName = safeFileBase('dados extraidos', 120);
+    XLSX.writeFile(wb, safeName + '.xlsx');
+  });
+
+  
+  document.getElementById('btn-enviar-lancamento').addEventListener('click', () => {
+    if (!selections.length) {
+      alert('Nenhuma seleção para enviar.');
+      return;
+    }
+    const data = (typeof getUnifiedRows === 'function') ? getUnifiedRows() : [];
+    if (!data.length) {
+      alert('Não há dados na tabela para enviar.');
+      return;
+    }
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'dados-extrator-pdf',
+        fileName: pdfFileName || 'dados extraidos',
+        rows: data
+      }, '*');
+    } else {
+      alert('Use a Extração e Captura de Dados pela aba do sistema de Lançamentos para enviar os dados.');
+    }
+  });
+
+
+  // ================= NOME DO ARQUIVO =================
+  const fileNameInput = document.getElementById('file-name');
+  function syncFileNameInput() { fileNameInput.value = pdfFileName || ''; }
+  fileNameInput.addEventListener('input', () => {
+    pdfFileName = fileNameInput.value.replace(/\.xlsx$/i, '').trim();
+  });
+
+  // ================= EXCLUIR PRINT =================
+  async function deletePage(n) {
+    if (!pdfDoc || printBusy) return;
+    const nSel = selections.filter(s => s.pageNum === n).length;
+    if (!confirm('Excluir a página ' + n + ' (print)' + (nSel ? ' e ' + nSel + ' seleção(ões) feitas nela' : '') + '?')) return;
+    await ensureCompositeDoc();
+    docPages.splice(n - 1, 1);
+    const remap = snap => snap.filter(s => s.pageNum !== n).map(s => Object.assign({}, s, { pageNum: s.pageNum > n ? s.pageNum - 1 : s.pageNum }));
+    const current = remap(selections.map(s => ({
+      id: s.id, pageNum: s.pageNum, x: s.x, y: s.y, w: s.w, h: s.h,
+      rows: s.rows.map(r => [...r]),
+      originalRows: (s.originalRows || s.rows).map(r => [...r]),
+      vGuides: [...(s.vGuides || [])], hGuides: [...(s.hGuides || [])],
+      ...extraState(s)
+    })));
+    history = history.slice(0, historyIndex + 1).map(remap);
+    guideMode = null;
+    activeSelForMode = null;
+    selections = [];
+    if (!docPages.length) {
+      pdfDoc = null;
+      pages = [];
+      history = [];
+      historyIndex = -1;
+      viewer.innerHTML = '';
+      viewer.appendChild(hint);
+      statusEl.textContent = 'Nenhum PDF carregado';
+      updateSidebar();
+      updateUndoRedoButtons();
+      return;
+    }
+    const top = viewer.scrollTop;
+    await renderAllPages(false);
+    history.push(current);
+    if (history.length > MAX_HISTORY) history.shift();
+    historyIndex = history.length - 1;
+    restoreFromHistory();
+    viewer.scrollTop = top;
+    statusEl.textContent = `${pdfDoc.numPages} páginas • ${pdfFileName} • zoom ${Math.round(currentScale * 100)}%`;
+  }
+
+  // ================= PRINTS (imagens) =================
+  // O print vira uma "página" igual às do PDF: o OCR devolve as palavras com posição
+  // no mesmo formato do pdf.js, então seleção, guias e extração funcionam sem mudança.
+  let docPages = [];
+  function makeCompositeDoc() {
+    return { _composite: true, get numPages() { return docPages.length; }, getPage: async (i) => docPages[i - 1] };
+  }
+  async function ensureCompositeDoc() {
+    if (pdfDoc && !pdfDoc._composite) {
+      const arr = [];
+      for (let i = 1; i <= pdfDoc.numPages; i++) arr.push(await pdfDoc.getPage(i));
+      docPages = arr;
+      pdfDoc = makeCompositeDoc();
+    } else if (!pdfDoc) {
+      docPages = [];
+      pdfDoc = makeCompositeDoc();
+    }
+  }
+
+  function imagePage(img, items) {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    return {
+      _isPrint: true,
+      getViewport: ({ scale }) => ({ scale, width: W * scale, height: H * scale, transform: [scale, 0, 0, scale, 0, 0] }),
+      render: ({ canvasContext, viewport }) => {
+        canvasContext.fillStyle = '#fff';
+        canvasContext.fillRect(0, 0, viewport.width, viewport.height);
+        canvasContext.drawImage(img, 0, 0, viewport.width, viewport.height);
+        return { promise: Promise.resolve() };
+      },
+      getTextContent: async () => ({ items })
+    };
+  }
+
+  let tesseractLoading = null, ocrWorkerPromise = null, ocrProgressCb = null;
+  function loadTesseract() {
+    if (window.Tesseract) return Promise.resolve();
+    if (!tesseractLoading) {
+      tesseractLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = resolve;
+        s.onerror = () => { tesseractLoading = null; reject(new Error('Não foi possível carregar o OCR (verifique a internet).')); };
+        document.head.appendChild(s);
+      });
+    }
+    return tesseractLoading;
+  }
+  function getOcrWorker() {
+    if (!ocrWorkerPromise) {
+      ocrWorkerPromise = (async () => {
+        await loadTesseract();
+        const w = await Tesseract.createWorker('por', 1, { logger: m => { if (ocrProgressCb) ocrProgressCb(m); } });
+        await w.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '6' });
+        return w;
+      })().catch(err => { ocrWorkerPromise = null; throw err; });
+    }
+    return ocrWorkerPromise;
+  }
+
+  // amplia, tons de cinza, inverte tema escuro e estica contraste (melhora a leitura de prints)
+  function preprocessForOcr(img) {
+    let k = img.naturalWidth < 1200 ? 3 : img.naturalWidth < 2200 ? 2 : 1;
+    while (img.naturalWidth * k > 6000 || img.naturalHeight * k > 9000) k *= 0.8;
+    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h), d = data.data;
+    const gray = new Uint8ClampedArray(w * h);
+    let total = 0;
+    for (let p = 0, q = 0; p < d.length; p += 4, q++) { gray[q] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]; total += gray[q]; }
+    const invert = total / gray.length < 120;
+    const hist = new Uint32Array(256);
+    for (let q = 0; q < gray.length; q++) { if (invert) gray[q] = 255 - gray[q]; hist[gray[q]]++; }
+    let lo = 0, hi = 255, acc = 0;
+    const cut = gray.length * 0.01;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > cut) { lo = v; break; } }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cut) { hi = v; break; } }
+    const range = Math.max(1, hi - lo);
+    for (let p = 0, q = 0; p < d.length; p += 4, q++) {
+      const v = Math.max(0, Math.min(255, (gray[q] - lo) * 255 / range));
+      d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+    }
+    ctx.putImageData(data, 0, 0);
+    cv._k = k;
+    return cv;
+  }
+
+  // corrige letras confundidas só em palavras que são claramente números (1.3O0,00 -> 1.300,00)
+  function fixOcrNumber(t) {
+    if (!/\d/.test(t) || !/^[R$\d.,;\-OoIlS|]+$/.test(t)) return t;
+    if ((t.match(/[OoIlS|]/g) || []).length > 2) return t;
+    let r = t.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/;/g, ',');
+    if (/^-?\d{1,3}(\.\d{3})+\.\d{2}$/.test(r)) r = r.replace(/\.(\d{2})$/, ',$1'); // 1.300.00 -> 1.300,00
+    return r;
+  }
+
+  // Palavras com posição, agrupadas por linha. Lê os 3 formatos que o Tesseract pode devolver
+  // (data.lines, data.blocks ou a tabela TSV), conforme a versão carregada.
+  function ocrLinesFrom(data) {
+    let lines = data.lines;
+    if (!lines || !lines.length) {
+      lines = [];
+      (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => lines.push(l))));
+    }
+    let out = lines.map(l => (l.words || []).filter(w => w.text && w.text.trim() && w.bbox)).filter(ws => ws.length);
+    if (!out.length && data.tsv) {
+      const map = new Map();
+      data.tsv.split('\n').forEach(row => {
+        const c = row.split('\t');
+        if (c.length < 12 || c[0] !== '5') return; // nível 5 = palavra
+        const text = c.slice(11).join(' ').trim();
+        if (!text) return;
+        const left = +c[6], top = +c[7], w = +c[8], h = +c[9];
+        const key = c[2] + '-' + c[3] + '-' + c[4];
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push({ text, confidence: +c[10], bbox: { x0: left, y0: top, x1: left + w, y1: top + h } });
+      });
+      out = [...map.values()];
+    }
+    return out;
+  }
+
+  const OCR_OUTPUT = { text: true, blocks: true, tsv: true };
+
+  async function ocrImageToItems(img) {
+    const cv = preprocessForOcr(img);
+    const worker = await getOcrWorker();
+    let { data } = await worker.recognize(cv, {}, OCR_OUTPUT);
+    let lines = ocrLinesFrom(data);
+    // print só de números: relê aceitando apenas dígitos e separadores
+    const numeric = lines.filter(ws => /^[R$\d.,;\-OoIlS|]+$/.test(ws.map(w => w.text).join('')) && /\d/.test(ws.map(w => w.text).join(''))).length;
+    if (lines.length && numeric / lines.length >= 0.7) {
+      await worker.setParameters({ tessedit_char_whitelist: '0123456789.,-' });
+      try { ({ data } = await worker.recognize(cv, {}, OCR_OUTPUT)); lines = ocrLinesFrom(data); }
+      finally { await worker.setParameters({ tessedit_char_whitelist: '' }); }
+    }
+    const k = cv._k;
+    const items = [];
+    lines.forEach(ws => {
+      ws.sort((a, b) => a.bbox.x0 - b.bbox.x0);
+      // uma palavra por item (as guias conseguem separar qualquer palavra);
+      // só cola pedaços de um mesmo número que o OCR separou: "1.300" ",00"
+      let prev = null;
+      ws.forEach(w => {
+        const b = { x0: w.bbox.x0 / k, x1: w.bbox.x1 / k, y0: w.bbox.y0 / k, y1: w.bbox.y1 / k };
+        const text = w.text.trim();
+        const hgt = b.y1 - b.y0;
+        if (prev && b.x0 - prev.x1 < hgt * 0.6 && /\d$|[.,]$/.test(prev.str) && /^[.,]\d|^\d/.test(text) && (/[.,]$/.test(prev.str) || /^[.,]/.test(text))) {
+          prev.str = fixOcrNumber(prev.str + text); prev.x1 = b.x1;
+          return;
+        }
+        prev = { str: fixOcrNumber(text), x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 };
+        items.push(prev);
+      });
+    });
+    return items.map(it => ({ str: it.str, transform: [1, 0, 0, 1, it.x0, it.y1], width: it.x1 - it.x0, height: it.y1 - it.y0 }));
+  }
+
+  function loadImg(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Imagem inválida'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  // Fila de prints: vários podem ser colados/selecionados seguidos; são lidos um por vez, na ordem.
+  // mode 'new' = começa um documento novo; 'append' = adiciona como nova página (ou cria, se não houver nada aberto)
+  let printQueue = [], printBusy = false, printTotal = 0, printDone = 0;
+  function loadPrint(file, mode) {
+    printQueue.push({ file, mode: mode === 'new' ? 'new' : 'append' });
+    printTotal++;
+    if (printBusy) {
+      statusEl.textContent = 'Lendo print ' + (printDone + 1) + ' de ' + printTotal + '... (' + (printTotal - printDone - 1) + ' na fila)';
+      return;
+    }
+    pumpPrintQueue();
+  }
+  async function pumpPrintQueue() {
+    printBusy = true;
+    try {
+      while (printQueue.length) {
+        const job = printQueue.shift();
+        await processPrint(job.file, job.mode === 'new');
+        printDone++;
+      }
+    } finally {
+      printBusy = false;
+      printTotal = 0;
+      printDone = 0;
+    }
+  }
+  async function processPrint(file, fresh) {
+    const prevStatus = statusEl.textContent;
+    const tag = printTotal > 1 ? ' ' + (printDone + 1) + ' de ' + printTotal : '';
+    try {
+      statusEl.textContent = window.Tesseract ? 'Lendo print' + tag + ' (OCR)...' : 'Carregando OCR (só na primeira vez)...';
+      hint.textContent = 'Lendo o print' + tag + '… aguarde (pode colar mais prints)';
+      hint.classList.add('show');
+      ocrProgressCb = (m) => {
+        if (m.status === 'recognizing text') statusEl.textContent = 'Lendo print' + (printTotal > 1 ? ' ' + (printDone + 1) + ' de ' + printTotal : '') + ' (OCR)... ' + Math.round(m.progress * 100) + '%';
+      };
+      const img = await loadImg(file);
+      const items = await ocrImageToItems(img);
+      const name = (file.name && !/^image\.\w+$/i.test(file.name)) ? file.name : 'dados extraidos de imagem';
+
+      if (fresh || !pdfDoc) {
+        currentScale = 1; // todo documento novo abre em 100%
+        pdfFileName = name.replace(/\.\w+$/i, '').trim() || 'dados extraidos de imagem';
+        syncFileNameInput();
+        pdfDoc = null;
+        pages = [];
+        selections = [];
+        history = [];
+        historyIndex = -1;
+        nextId = 1;
+        guideMode = null;
+        activeSelForMode = null;
+        await ensureCompositeDoc();
+        docPages.push(imagePage(img, items));
+        updateSidebar();
+        updateUndoRedoButtons();
+        updateZoomLabel();
+        await renderAllPages(false);
+        saveHistory();
+      } else {
+        await ensureCompositeDoc();
+        docPages.push(imagePage(img, items));
+        await renderPage(docPages.length);
+        viewer.lastElementChild && viewer.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      statusEl.textContent = `${pdfDoc.numPages} páginas • ${pdfFileName} • zoom ${Math.round(currentScale * 100)}%`;
+      if (items.length) {
+        hint.classList.remove('show'); // print lido: sem mensagem
+      } else {
+        hint.textContent = 'O OCR não encontrou texto com posição nesse print — tente um print maior/mais nítido';
+        setTimeout(() => hint.classList.remove('show'), 10000);
+      }
+      if (items.length) statusEl.textContent += ' • ' + items.length + ' palavras lidas';
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = prevStatus;
+      hint.textContent = 'Erro ao ler o print: ' + err.message;
+      setTimeout(() => hint.classList.remove('show'), 6000);
+    } finally {
+      ocrProgressCb = null;
+    }
+  }
+
+  // Ctrl+V com print: abre (ou adiciona como nova página se já houver algo aberto)
+  document.addEventListener('paste', (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    const imgs = [...items].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile());
+    if (!imgs.length) return;
+    e.preventDefault();
+    imgs.forEach(f => loadPrint(f, 'append'));
+  });
+
+  // arrastar arquivo (PDF ou imagem) para a área de visualização
+  viewer.addEventListener('dragover', (e) => { e.preventDefault(); });
+  viewer.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const files = [...((e.dataTransfer && e.dataTransfer.files) || [])];
+    if (!files.length) return;
+    const hasPdf = files.some(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    if (!hasPdf) { files.filter(f => (f.type || '').startsWith('image/')).forEach(f => loadPrint(f, 'append')); return; }
+    const input = document.getElementById('file-input');
+    const dt = new DataTransfer();
+    files.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  });
+
+  document.addEventListener('contextmenu', e => { if (e.ctrlKey || e.altKey) e.preventDefault(); });
+</script>
+</body>
+</html>

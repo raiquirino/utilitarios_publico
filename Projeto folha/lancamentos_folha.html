@@ -38,9 +38,24 @@
 
         #aba-lancamento.ativa {
             padding: 10px 8px 8px;
-            min-height: calc(100vh - 130px);
+            min-height: 0;
         }
-        #aba-lancamento .topo { margin-bottom: 8px; }
+        #aba-lancamento .topo { margin-bottom: 6px; gap: 8px; }
+        /* área de botões/pesquisa da aba Lançamento: compacta e sempre fixa no topo */
+        .controles-lancamento {
+            position: sticky; top: 0; z-index: 20;
+            background: #fff;
+            padding-bottom: 6px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            column-gap: 12px;
+            align-items: start;
+        }
+        .controles-lancamento > * { grid-column: 1; }
+        .controles-lancamento > .totais-pd { grid-column: 2; grid-row: 1 / span 3; align-self: start; margin-left: 0; }
+        .controles-lancamento .botoes-linhas-lancamento { margin-bottom: 6px; gap: 6px; }
+        .controles-lancamento .barra-pesquisa { margin-bottom: 0 !important; }
+        .controles-lancamento .totais-pd { padding: 3px 10px; font-size: 0.78rem; line-height: 1.3; min-width: 140px; }
 
         #aba-extrator.ativa { padding: 0; min-height: 80vh; overflow: hidden; }
         #aba-extrator iframe {
@@ -141,7 +156,7 @@
             overflow: hidden; max-height: min(420px, 50vh); overflow-y: auto;
         }
         .arquivo-item {
-            display: flex; align-items: center; justify-content: space-between;
+            display: flex; align-items: center; justify-content: flex-start;
             padding: 11px 14px; border-bottom: 1px solid #e2e8f0; gap: 10px;
         }
         .arquivo-item:last-child { border-bottom: none; }
@@ -149,7 +164,8 @@
         .arquivo-item.selecionado-rubrica { background: #ecfdf5; }
         .arquivo-nome {
             display: flex; align-items: center; gap: 10px; font-size: 0.95rem;
-            flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            flex: 0 1 440px; min-width: 0; /* largura fixa: os botões ficam alinhados logo depois do nome */
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
         .arquivo-nome span.icone { font-size: 1.15rem; }
         .acoes-arquivo { display: flex; gap: 6px; flex-shrink: 0; }
@@ -158,9 +174,20 @@
 
         #areaEdicao { display: none; }
         #areaEdicao.ativa { display: block; }
+        /* planilha de rubricas: ocupa a tela toda, sem rolagem para os lados */
         #areaEdicao .tabela-container {
-            max-height: calc(100vh - 250px);
-            min-height: 380px;
+            height: calc(100vh - var(--alt-edicao, 250px));
+            max-height: none;
+            min-height: 300px;
+            overflow-x: hidden;
+        }
+        #tabelaEdicao { width: 100%; table-layout: auto; }
+        #tabelaEdicao th, #tabelaEdicao td {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            min-width: 0;
+            padding: 5px 8px;
+            font-size: 0.84rem;
         }
         .cabecalho-edicao {
             display: flex; align-items: center; justify-content: space-between;
@@ -168,6 +195,11 @@
         }
         .cabecalho-edicao h2 { font-size: 1.1rem; color: #1e293b; }
         .botoes-edicao { display: flex; gap: 8px; }
+        button.btn-quad {
+            width: 36px; padding: 0; height: 35px;
+            font-size: 1.1rem; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
 
         .tabela-container {
             overflow: auto;
@@ -223,9 +255,10 @@
             border-bottom: 1px solid #e2e8f0;
         }
         .lancamento-painel .tabela-container {
-            flex: 1;
-            max-height: calc(100vh - 230px);
-            min-height: 400px;
+            flex: 1 0 auto;
+            height: calc(100vh - var(--alt-fixa, 190px));
+            max-height: none;
+            min-height: 300px;
             border: none;
             border-radius: 0;
         }
@@ -248,12 +281,71 @@
             min-width: 0;
         }
         .botoes-layouts-export {
-            display: none;
-            flex-direction: column;
-            gap: 6px;
+            display: flex; /* sempre visível */
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
             flex-shrink: 0;
-            align-items: stretch;
+            padding-left: 12px;
+            margin-left: 4px;
+            border-left: 1px solid #e2e8f0;
         }
+        .botoes-layouts-export .imp-titulo {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .botoes-layouts-export .imp-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+        /* botões com texto em duas linhas */
+        .btn-2l, .botoes-layouts-export .imp-botoes button {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            height: 32px; padding: 0 10px; border-radius: 7px;
+            font-size: 0.74rem; font-weight: 600; line-height: 1.1; text-align: center;
+        }
+        .btn-2l svg { width: 14px; height: 14px; flex-shrink: 0; }
+        /* efeito ao passar o mouse em todos os botões das abas Rubricas e Edição de Lançamento */
+        #aba-rubricas button, #aba-lancamento button {
+            transition: filter 0.15s, transform 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+        #aba-rubricas button:not(:disabled):hover, #aba-lancamento button:not(:disabled):hover {
+            filter: brightness(0.9);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
+        }
+        #aba-rubricas button:not(:disabled):active, #aba-lancamento button:not(:disabled):active {
+            transform: translateY(0);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+        }
+        /* ícone sem fundo: sem sombra, só escurece e gira */
+        #aba-rubricas button.btn-icone-limpo:hover, #aba-lancamento button.btn-icone-limpo:hover { box-shadow: none; }
+
+        /* botão só com o desenho (sem fundo) */
+        button.btn-icone-limpo {
+            background: transparent; color: #2563eb;
+            width: 32px; height: 32px; padding: 1px; /* mesma altura dos botões da linha */
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        /* com os botões de importação visíveis, alinha com eles (abaixo do título) */
+        button.btn-icone-limpo:hover { background: transparent; color: #1d4ed8; }
+        button.btn-icone-limpo:hover svg { transform: rotate(60deg); }
+        button.btn-icone-limpo svg { transition: transform 0.25s; width: 100%; height: 100%; }
+        #aba-rubricas button.btn-icone-limpo { width: 35px; height: 35px; } /* botões da aba Rubricas têm 35px */
+
+        /* pesquisa da aba lançamento: menor e com lupa */
+        #barraPesquisaLancamento input,
+        #campoPesquisaEdicao,
+        #campoPesquisa {
+            width: min(560px, 100%);
+            padding: 7px 12px 7px 34px;
+            font-size: 0.88rem;
+            border: 1px solid #1e293b;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 11px center;
+        }
+        #campoPesquisa:focus,
+        #campoPesquisaEdicao:focus,
+        #barraPesquisaLancamento input:focus { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
         .botoes-layouts-export.visivel {
             display: flex;
         }
@@ -263,6 +355,7 @@
         }
         .totais-pd {
             flex-shrink: 0;
+            margin-left: auto;
             min-width: 160px;
             padding: 6px 12px;
             background: #f8fafc;
@@ -368,19 +461,16 @@
             .container { max-width: 1840px; }
             #aba-lancamento.ativa { padding: 8px 4px 6px; }
             .lancamento-painel .tabela-container {
-                max-height: calc(100vh - 200px);
+                max-height: none;
             }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Lançamentos Folha de Pagamento</h1>
-        <p class="subtitulo">Gestão de rubricas, extração de PDF e lançamentos</p>
-
         <div class="abas">
             <button class="aba ativa" onclick="trocarAba('rubricas')">Rubricas</button>
-            <button class="aba" onclick="trocarAba('extrator')">Extrator PDF</button>
+            <button class="aba" onclick="trocarAba('extrator')">Extração de Dados</button>
             <button class="aba" onclick="trocarAba('lancamento')">Edição de Lançamento</button>
         </div>
 
@@ -393,7 +483,7 @@
                        oninput="onCaminhoPastaAlterado()">
                 <button class="salvar" id="btnSalvarCaminho" onclick="salvarCaminhoPasta()" title="Grava o texto no arquivo caminho.txt dentro da pasta de rubricas">Salvar caminho</button>
                 <button onclick="selecionarPasta()" title="A pasta escolhida fica salva e é reaberta automaticamente">Escolher / Trocar pasta</button>
-                <button class="atualizar" onclick="atualizarRubricasELancamentos()" title="Recarrega o mapa de rubricas e regenera os lançamentos contábeis">Atualizar</button>
+                <button type="button" class="btn-icone-limpo" onclick="atualizarRubricasELancamentos()" title="Atualizar: recarrega o mapa de rubricas e regenera os lançamentos contábeis" aria-label="Atualizar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
 
             <div id="rubricaSelecionadaBox" class="rubrica-selecionada">
@@ -402,7 +492,7 @@
             </div>
 
             <div class="barra-pesquisa">
-                <input type="text" id="campoPesquisa" placeholder="Pesquisar arquivo..." oninput="filtrarArquivos()">
+                <input type="text" id="campoPesquisa" placeholder="Pesquisar arquivo..." title="Pesquisa pelo nome do arquivo" oninput="filtrarArquivos()">
             </div>
 
             <div id="listaArquivos">
@@ -413,12 +503,14 @@
                 <div class="cabecalho-edicao">
                     <h2 id="tituloEdicao">Editando</h2>
                     <div class="botoes-edicao">
-                        <button class="voltar" onclick="voltarLista()">← Voltar</button>
-                        <button class="salvar" onclick="salvarArquivo()">Salvar no arquivo original</button>
+                        <button class="voltar btn-quad" onclick="voltarLista()" title="Voltar para a lista de arquivos" aria-label="Voltar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6"/><path d="M3 12h10"/><path d="M16 7h5M16 12h5M16 17h5"/></svg></button>
+                        <button class="voltar btn-quad" id="btnDesfazerEdicao" onclick="desfazerEdicao()" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↶</button>
+                        <button class="voltar btn-quad" id="btnRefazerEdicao" onclick="refazerEdicao()" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>↷</button>
+                        <button class="salvar" onclick="salvarArquivo()" title="Salvar no arquivo original">Salvar</button>
                     </div>
                 </div>
                 <div class="barra-pesquisa" id="barraPesquisaEdicao" style="margin-bottom: 8px;">
-                    <input type="text" id="campoPesquisaEdicao" placeholder="Filtrar por código, descrição, valor, tipo..." oninput="filtrarTabelaEdicao()">
+                    <input type="text" id="campoPesquisaEdicao" placeholder="Pesquisar rubricas..." title="Pesquisa por código, descrição, valor ou tipo" oninput="filtrarTabelaEdicao()">
                 </div>
                 <div class="tabela-container">
                     <table id="tabelaEdicao"></table>
@@ -428,56 +520,57 @@
 
         <!-- ABA EXTRATOR PDF -->
         <div id="aba-extrator" class="conteudo-aba">
-            <iframe id="iframeExtrator" src="extrator_pdf.html" title="Extrator de Texto PDF"></iframe>
+            <iframe id="iframeExtrator" src="extracao_dados.html" title="Extração e Captura de Dados"></iframe>
         </div>
 
         <!-- ABA LANÇAMENTO -->
         <div id="aba-lancamento" class="conteudo-aba">
-            <div class="topo">
-                <label>Arquivo de Lançamento:</label>
-                <div id="nomeArquivoLancamento">Nenhum arquivo carregado</div>
-                <div id="totaisProventosDescontos" class="totais-pd" title="Soma dos valores por tipo nas rubricas: P = Proventos · D = Descontos">
+            <div id="controlesLancamento" class="controles-lancamento">
+            <div id="totaisProventosDescontos" class="totais-pd" title="Soma dos valores por tipo nas rubricas: P = Proventos · D = Descontos">
                     <div class="totais-pd-linha"><span class="totais-pd-label">Proventos:</span> <span id="totalProventos">0,00</span></div>
                     <div class="totais-pd-linha"><span class="totais-pd-label">Descontos:</span> <span id="totalDescontos">0,00</span></div>
                     <div class="totais-pd-linha totais-pd-dif"><span class="totais-pd-label">Diferença:</span> <span id="totalDiferenca">0,00</span></div>
                 </div>
+            <div class="topo">
+                <!-- nome do arquivo carregado: mantido só internamente, fora da visualização -->
+                <div id="nomeArquivoLancamento" style="display:none;">Nenhum arquivo carregado</div>
+                <button class="btn-2l btn-carregar" onclick="carregarArquivoLancamento()" title="Carregar um arquivo Excel com os lançamentos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="#ffffff"/></svg><span>Carregar<br>Arquivo Excel</span></button>
                 <div class="botoes-layouts-export" id="botoesLayoutsExport">
-                    <button type="button" class="salvar" onclick="exportarLayoutDexionTxt()" title="TXT Dexion — usa apenas Histórico1">Layout Dexion TXT</button>
-                    <button type="button" class="salvar" style="background:#2563eb;" onclick="exportarLayoutDexionExcel()" title="Excel Dexion — Débito, Credito, Data, Valor R$, Histórico principal (só Hist1), Histórico complemento vazio">Layout Dexion Excel</button>
-                    <button type="button" class="salvar" style="background:#0f766e;" onclick="exportarLayoutTotvsAutomacao()" title="Excel TOTVs — débito, crédito, Documento, Tipo Ope (L), Histórico1, Histórico2, valor">Layout TOTVs automação</button>
+                    <span class="imp-titulo">Importação</span>
+                    <div class="imp-botoes">
+                        <button type="button" class="salvar" onclick="exportarLayoutDexionTxt()" title="TXT Dexion — usa apenas Histórico1"><span>Layout<br>Dexion TXT</span></button>
+                        <button type="button" class="salvar" style="background:#2563eb;" onclick="exportarLayoutDexionExcel()" title="Excel Dexion — Débito, Credito, Data, Valor R$, Histórico principal (só Hist1), Histórico complemento vazio"><span>Layout<br>Dexion Excel</span></button>
+                        <button type="button" class="salvar" style="background:#0f766e;" onclick="exportarLayoutTotvsAutomacao()" title="Excel TOTVs — débito, crédito, Documento, Tipo Ope (L), Histórico1, Histórico2, valor"><span>Layout TOTVs<br>automação</span></button>
+                    </div>
                 </div>
-                <button onclick="carregarArquivoLancamento()">Carregar Arquivo Excel</button>
-                <button class="salvar" onclick="gerarLancamentosContabeis()" title="Ignorar primeiro; depois tipo: D ou C → crédito · P → débito · DC / D-C / D/C → ambos (débito e crédito)">Gerar Contábil</button>
-                <button class="atualizar" onclick="atualizarRubricasELancamentos()" title="Recarrega o mapa de rubricas e regenera os lançamentos contábeis">Atualizar</button>
+                <button type="button" class="btn-icone-limpo" onclick="atualizarRubricasELancamentos()" title="Atualizar: recarrega o mapa de rubricas e regenera os lançamentos contábeis" aria-label="Atualizar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
 
-            <div class="barra-pesquisa" id="barraPesquisaLancamento" style="display:none; margin-bottom: 8px;">
-                <input type="text" id="campoPesquisaLancamento" placeholder="Filtrar lançamentos por rubrica, descrição, horas, valor, débito, crédito, histórico..." oninput="filtrarTabelasLancamento()">
-            </div>
-
-            <div class="botoes-linhas-lancamento" id="botoesLinhasLancamento" style="display:none;">
+            <div class="botoes-linhas-lancamento" id="botoesLinhasLancamento">
                 <label style="font-weight:600;white-space:nowrap;font-size:0.9rem;" for="campoDataLancamento">Data:</label>
                 <input type="text" id="campoDataLancamento" placeholder="dd/mm/aaaa"
                        title="Ex.: digite 31122026 → vira 31/12/2026 automaticamente. No TXT vira 31122026 e no histórico acrescenta 12/2026"
-                       style="width:120px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:0.9rem;"
+                       style="width:110px;height:32px;padding:4px 9px;border:1px solid #e2e8f0;border-radius:7px;font-size:0.84rem;"
                        inputmode="numeric" maxlength="10" autocomplete="off"
                        oninput="mascaraDataLancamento(this)"
                        onchange="aplicarDataNasTabelasContabeis()" onblur="aplicarDataNasTabelasContabeis()">
-                <button type="button" class="adicionar" onclick="adicionarLinhaLancamento()" title="Adiciona uma linha vazia no final das duas tabelas">+ Adicionar linha</button>
-                <button type="button" class="excluir" onclick="excluirLinhasSelecionadas()" title="Remove as linhas marcadas da origem e da contábil">Excluir selecionadas</button>
-                <button type="button" class="voltar" onclick="limparSelecaoLancamento()" title="Desmarca todas as linhas">Limpar seleção</button>
-                <span style="font-size:0.82rem;color:#64748b;">Data → todas as linhas (ddmmaaaa + mês/ano nos históricos).</span>
+                <button type="button" class="btn-2l adicionar" onclick="adicionarLinhaLancamento()" title="Adiciona uma linha vazia no final das duas tabelas"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar<br>linha</span></button>
+                <button type="button" class="btn-2l excluir" onclick="excluirLinhasSelecionadas()" title="Remove as linhas marcadas da origem e da contábil"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Excluir<br>selecionadas</span></button>
+                <button type="button" class="btn-2l voltar" onclick="limparSelecaoLancamento()" title="Desmarca todas as linhas"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Limpar<br>seleção</span></button>
             </div>
 
+            <div class="barra-pesquisa" id="barraPesquisaLancamento" style="margin-bottom: 8px;">
+                <input type="text" id="campoPesquisaLancamento" placeholder="Pesquisar lançamentos..." title="Pesquisa por rubrica, descrição, horas, valor, débito, crédito ou histórico" oninput="filtrarTabelasLancamento()">
+            </div>
+
+            </div>
             <div id="lancamentoGrid" class="lancamento-grid">
                 <div class="lancamento-painel">
-                    <div class="lancamento-painel-titulo">Origem · Rubrica | Descrição | horas | valor <span style="font-weight:400;color:#64748b;font-size:0.75rem;">(duplo clique na rubrica abre a edição · marque para excluir)</span></div>
                     <div class="tabela-container" id="scrollOrigem">
                         <table id="tabelaLancamento"></table>
                     </div>
                 </div>
                 <div class="lancamento-painel">
-                    <div class="lancamento-painel-titulo">Contábil · débito | crédito | data | valor | histórico1 | histórico2</div>
                     <div class="tabela-container" id="scrollContabil">
                         <table id="tabelaContabil"></table>
                     </div>
@@ -485,11 +578,11 @@
             </div>
 
             <div id="msgLancamento" class="vazio" style="border: 1px solid #e2e8f0; border-radius: 10px;">
-                Carregue um Excel ou use a aba <strong>Extrator PDF</strong> e clique em <strong>Enviar para Lançamento</strong>
+                Carregue um Excel ou use a aba <strong>Extração de Dados</strong> e clique em <strong>Enviar para Lançamento</strong>
             </div>
         </div>
 
-        <div class="status" id="status">Pronto</div>
+        <div class="status" id="status" style="display:none;">Pronto</div>
     </div>
 
     <script>
@@ -512,9 +605,9 @@
                 atualizarStatus('Extrator enviou dados vazios', true);
                 return;
             }
-            carregarDadosLancamento(rows, (fileName || 'extracao_pdf') + ' (via Extrator PDF)');
+            carregarDadosLancamento(rows, (fileName || 'dados extraidos') + ' (via Extração de Dados)');
             trocarAba('lancamento');
-            atualizarStatus('Dados do Extrator PDF carregados (' + rows.length + ' linhas)', false, true);
+            atualizarStatus('Dados da Extração de Dados carregados (' + rows.length + ' linhas)', false, true);
         });
 
         let dirHandle = null;
@@ -929,6 +1022,8 @@
                 if (dadosOrigemLancamento.length) {
                     await gerarLancamentosContabeis();
                 }
+                // rubricas escolhidas: segue direto para a aba de extração
+                trocarAba('extrator');
             } catch (err) {
                 mapaRubricas = null;
                 alert('Erro ao ler planilha de rubricas: ' + err.message);
@@ -1321,6 +1416,8 @@
 
                 await yieldUI();
                 mostrarTabela(dados, 'tabelaEdicao', true);
+                limparHistoricoEdicao();
+                requestAnimationFrame(ajustarAlturaEdicao);
                 document.getElementById('tituloEdicao').textContent = 'Editando: ' + arquivoAtual.name;
                 const campoFiltro = document.getElementById('campoPesquisaEdicao');
                 if (campoFiltro && !rubricaParaDestacar) campoFiltro.value = '';
@@ -1509,6 +1606,22 @@
             if (editavel) {
                 if (!tabela._editDelegado) {
                     tabela._editDelegado = true;
+                    // Desfazer / Refazer: guarda o valor ao entrar na célula e registra a mudança ao sair
+                    tabela.addEventListener('focusin', function (e) {
+                        const cel = e.target.closest && e.target.closest('td, th');
+                        if (cel) cel._valorAntes = cel.textContent;
+                    });
+                    tabela.addEventListener('focusout', function (e) {
+                        const cel = e.target.closest && e.target.closest('td, th');
+                        if (!cel || cel._valorAntes === undefined) return;
+                        if (cel.textContent !== cel._valorAntes) {
+                            const tr = cel.parentElement;
+                            histEdicao.desfazer.push({ r: tr.rowIndex, c: cel.cellIndex, antes: cel._valorAntes, depois: cel.textContent });
+                            histEdicao.refazer = [];
+                            atualizarBotoesHistEdicao();
+                        }
+                        cel._valorAntes = undefined;
+                    });
                     tabela.addEventListener('click', function (e) {
                         const cel = e.target.closest('td, th');
                         if (!cel || !tabela.contains(cel)) return;
@@ -1527,6 +1640,43 @@
                 }
             }
         }
+
+        // ===== Desfazer / Refazer na edição da planilha de rubricas =====
+        let histEdicao = { desfazer: [], refazer: [] };
+        function limparHistoricoEdicao() {
+            histEdicao = { desfazer: [], refazer: [] };
+            atualizarBotoesHistEdicao();
+        }
+        function atualizarBotoesHistEdicao() {
+            const bd = document.getElementById('btnDesfazerEdicao');
+            const br = document.getElementById('btnRefazerEdicao');
+            if (bd) bd.disabled = !histEdicao.desfazer.length;
+            if (br) br.disabled = !histEdicao.refazer.length;
+        }
+        function aplicarHistEdicao(de, para, campo) {
+            const tabela = document.getElementById('tabelaEdicao');
+            if (document.activeElement && tabela.contains(document.activeElement)) document.activeElement.blur();
+            const item = de.pop();
+            if (!item) return;
+            const tr = tabela.rows[item.r];
+            const cel = tr && tr.cells[item.c];
+            if (cel) {
+                cel.textContent = item[campo];
+                cel.scrollIntoView({ block: 'nearest' });
+            }
+            para.push(item);
+            atualizarBotoesHistEdicao();
+        }
+        function desfazerEdicao() { aplicarHistEdicao(histEdicao.desfazer, histEdicao.refazer, 'antes'); }
+        function refazerEdicao() { aplicarHistEdicao(histEdicao.refazer, histEdicao.desfazer, 'depois'); }
+        document.addEventListener('keydown', (e) => {
+            const area = document.getElementById('areaEdicao');
+            if (!area || !area.classList.contains('ativa') || !e.ctrlKey) return;
+            // dentro de uma célula sendo digitada, deixa o Ctrl+Z normal do navegador
+            if (document.activeElement && document.activeElement.isContentEditable) return;
+            if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); desfazerEdicao(); }
+            else if (e.key === 'y' || e.key === 'Y') { e.preventDefault(); refazerEdicao(); }
+        });
 
         function normalizarPara4Colunas(rows) {
             if (!rows || !rows.length) return [];
@@ -2089,7 +2239,7 @@
 
             const linhas = pegarLinhasContabilParaExport();
             if (!linhas.length) {
-                alert('Não há lançamentos contábeis válidos para exportar.\nÉ preciso ter débito ou crédito e valor na tabela Contábil.\nUse "Gerar Contábil" antes.');
+                alert('Não há lançamentos contábeis válidos para exportar.\nÉ preciso ter débito ou crédito e valor na tabela Contábil.\nClique em Atualizar (⟳) para gerar os lançamentos.');
                 atualizarStatus('Nenhum lançamento para exportar', true);
                 return;
             }
@@ -2191,7 +2341,7 @@
 
             const linhas = pegarLinhasContabilParaExport();
             if (!linhas.length) {
-                alert('Não há lançamentos contábeis válidos para exportar.\nUse "Gerar Contábil" antes.');
+                alert('Não há lançamentos contábeis válidos para exportar.\nClique em Atualizar (⟳) para gerar os lançamentos.');
                 atualizarStatus('Nenhum lançamento para exportar', true);
                 return;
             }
@@ -2286,7 +2436,7 @@
 
             const linhas = pegarLinhasContabilParaExport();
             if (!linhas.length) {
-                alert('Não há lançamentos contábeis válidos para exportar.\nUse "Gerar Contábil" antes.');
+                alert('Não há lançamentos contábeis válidos para exportar.\nClique em Atualizar (⟳) para gerar os lançamentos.');
                 atualizarStatus('Nenhum lançamento para exportar', true);
                 return;
             }
@@ -2455,6 +2605,7 @@
             document.getElementById('nomeArquivoLancamento').textContent = nomeFonte || 'Dados carregados';
             document.getElementById('msgLancamento').style.display = 'none';
             document.getElementById('lancamentoGrid').classList.add('ativa');
+            requestAnimationFrame(ajustarAlturaTabelas);
             const barra = document.getElementById('barraPesquisaLancamento');
             if (barra) barra.style.display = 'block';
             const campo = document.getElementById('campoPesquisaLancamento');
@@ -2564,6 +2715,26 @@
             if (erro) el.classList.add('msg-erro');
             if (sucesso) el.classList.add('msg-sucesso');
         }
+
+        // Planilha de rubricas em edição: altura até o fim da tela
+        function ajustarAlturaEdicao() {
+            const cont = document.querySelector('#areaEdicao .tabela-container');
+            if (!cont || !cont.offsetParent) return;
+            const topo = cont.getBoundingClientRect().top + window.scrollY;
+            document.documentElement.style.setProperty('--alt-edicao', Math.ceil(topo + 16) + 'px');
+        }
+        window.addEventListener('resize', ajustarAlturaEdicao);
+
+        // Ajusta a altura das tabelas para ocupar todo o espaço livre da tela
+        function ajustarAlturaTabelas() {
+            const grid = document.getElementById('lancamentoGrid');
+            if (!grid || !grid.offsetParent) return;
+            const topo = grid.getBoundingClientRect().top + window.scrollY;
+            document.documentElement.style.setProperty('--alt-fixa', Math.ceil(topo + 14) + 'px');
+        }
+        window.addEventListener('resize', ajustarAlturaTabelas);
+        const _trocarAbaOrig = trocarAba;
+        trocarAba = function (nome) { _trocarAbaOrig(nome); requestAnimationFrame(ajustarAlturaTabelas); };
 
         document.addEventListener('DOMContentLoaded', () => {
             restaurarDataLancamentoSalva();

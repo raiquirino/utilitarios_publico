@@ -1,0 +1,4335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solver de Soma de Subconjunto (Excel)</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --row-alt: #151d2a;
+      --highlight: #1e3a5f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 8px 8px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+    }
+
+    .toolbar .group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+    }
+
+    .toolbar label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .field-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    input[type="password"],
+    select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="file"] {
+      padding: 4px;
+      max-width: 180px;
+      font-size: 0.75rem;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    #targetInput { width: 120px; }
+    #maxResults { width: 56px; }
+
+    select {
+      min-width: 140px;
+      max-width: 220px;
+      cursor: pointer;
+    }
+
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: var(--border);
+    }
+
+    button.btn-download {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 5px;
+    }
+
+    button.btn-download:hover:not(:disabled) {
+      background: var(--border);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .paste-zone {
+      flex: 1;
+      min-width: 140px;
+      max-width: 220px;
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.8rem;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      user-select: none;
+      background: transparent;
+    }
+
+    .paste-zone:hover,
+    .paste-zone:focus {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(59, 130, 246, 0.06);
+      outline: none;
+    }
+
+    .paste-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--accent);
+    }
+
+    .paste-zone.has-data {
+      border-style: solid;
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .status {
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--success); }
+
+    .progress {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      width: 100%;
+      display: none;
+      margin-top: 4px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.2s;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .card-header-row h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 200px);
+      border-radius: 4px;
+      border: 1px solid #b4b4b4;
+      background: #ffffff;
+    }
+
+    table {
+      width: max-content;
+      max-width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+      table-layout: auto;
+      background: #ffffff;
+      color: #000000;
+    }
+
+    th, td {
+      padding: 2px 8px;
+      text-align: left;
+      border: 1px solid #d0d0d0;
+      white-space: nowrap;
+      vertical-align: middle;
+      width: 1%;
+      height: 20px;
+    }
+
+    th {
+      background: #f2f2f2;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      font-weight: 600;
+      color: #000000;
+      text-transform: none;
+      font-size: 0.8rem;
+      letter-spacing: 0;
+      border-color: #b4b4b4;
+    }
+
+    tr:nth-child(even) { background: #ffffff; }
+    tr:nth-child(odd) { background: #ffffff; }
+    tr.selected-row { background: #c6efce !important; }
+    tr.selected-row td { border-color: #a9d08e; }
+    tr:hover { background: #e8f0fe; }
+
+    td.num {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+    }
+
+    td.col-selected {
+      background: #e2efda;
+    }
+
+    tr.selected-row td.col-selected {
+      background: #c6efce;
+    }
+
+    td.cell-selected,
+    th.cell-selected {
+      background: #5b9bd5 !important;
+      color: #ffffff !important;
+      outline: 2px solid #2b579a;
+      outline-offset: -2px;
+    }
+
+    tr.selected-row td.cell-selected {
+      background: #2e75b6 !important;
+      color: #ffffff !important;
+    }
+
+    td.cell-selecting,
+    th.cell-selecting {
+      background: #9dc3e6 !important;
+      outline: 1px dashed #2b579a;
+      outline-offset: -1px;
+    }
+
+    .table-wrap, .result-table-wrap {
+      user-select: none;
+    }
+
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 48vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .result-card.collapsed .result-body { display: none; }
+    .result-card .toggle {
+      background: transparent; border: none; color: var(--success); padding: 0 4px 0 0;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+    .result-card-header .summary { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+    .result-card-header .summary strong { color: var(--text); }
+    .result-card-header h3 { cursor: pointer; user-select: none; }
+    .result-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .result-table tbody tr { cursor: pointer; }
+    tr.flash td { animation: flashRow 1.6s ease-out; }
+    @keyframes flashRow { 0%, 40% { background: #ffe699; } 100% { } }
+
+    .result-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .result-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .result-card-header h3 {
+      font-size: 0.9rem;
+      margin: 0;
+      color: var(--success);
+    }
+
+    .result-card .sum-line {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .result-table-wrap {
+      overflow-x: auto;
+      border-radius: 4px;
+      border: 1px solid #b4b4b4;
+      background: #ffffff;
+    }
+
+    .result-table {
+      width: max-content;
+      max-width: 100%;
+      font-size: 0.8rem;
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+      border-collapse: collapse;
+      table-layout: auto;
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .result-table th,
+    .result-table td {
+      padding: 2px 8px;
+      text-align: left;
+      border: 1px solid #d0d0d0;
+      white-space: nowrap;
+      vertical-align: middle;
+      width: 1%;
+      height: 20px;
+    }
+
+    .result-table th {
+      background: #f2f2f2;
+      font-weight: 600;
+      color: #000000;
+      text-transform: none;
+      font-size: 0.8rem;
+      letter-spacing: 0;
+      border-color: #b4b4b4;
+    }
+
+    .result-table tr:nth-child(even),
+    .result-table tr:nth-child(odd) { background: #ffffff; }
+
+    .result-table td.num {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 12px;
+      font-size: 0.9rem;
+    }
+
+    .sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 700px) {
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .sep { display: none; }
+      #targetInput, select, .paste-zone { max-width: 100%; width: 100%; }
+      input[type="file"] { max-width: 100%; }
+    }
+
+    button.danger { background: var(--danger); }
+    button.danger:hover:not(:disabled) { background: #dc2626; }
+
+    /* ===== Modal OCR ===== */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center; z-index: 5000; padding: 12px;
+    }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 1100px; max-height: 95vh; display: flex; flex-direction: column;
+      padding: 12px; gap: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .modal-head, .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .modal-head h2 { font-size: 1rem; }
+    .modal-foot .hint { color: var(--muted); font-size: 0.75rem; flex: 1; }
+    .ocr-body { display: flex; gap: 10px; min-height: 0; flex: 1; }
+    .ocr-img-wrap {
+      flex: 1; overflow: auto; position: relative; border: 1px solid var(--border); border-radius: 6px;
+      background: #fff; max-height: 65vh; min-height: 200px;
+    }
+    .img-col { flex: 1.15; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .img-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .img-tools .on, .page-tabs .on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .page-tabs { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; max-height: 64px; overflow-y: auto; }
+    .img-stage { position: relative; }
+    .img-stage img { position: absolute; left: 40px; top: 22px; display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+    .img-stage svg { position: absolute; left: 40px; top: 22px; overflow: visible; touch-action: none; }
+    .img-stage .gut-l, .img-stage .gut-t { position: absolute; left: 0; top: 0; z-index: 7; }
+    .img-stage .gut {
+      position: absolute; width: 18px; height: 16px; padding: 0; line-height: 14px; font-size: 0.75rem;
+      background: #fff; color: #c00; border: 1px solid #d0d0d0; border-radius: 3px; font-weight: 700;
+    }
+    .img-stage .gut-l .gut { left: 14px; }
+    .img-stage .gut-t .gut { top: 3px; }
+    .img-stage .gut:hover:not(:disabled) { background: #fde2e2; border-color: #c00; }
+    .img-stage .gut.off { color: #217346; border-color: #217346; }
+    .img-stage .gut.off:hover:not(:disabled) { background: #e2efda; }
+    #imgSvg line.ln { stroke: #1f6feb; vector-effect: non-scaling-stroke; pointer-events: none; }
+    #imgSvg line.hit { stroke: transparent; cursor: row-resize; }
+    #imgSvg line.hit.v { cursor: col-resize; }
+    #imgSvg line.hit:hover { stroke: rgba(31,111,235,0.25); }
+    #imgSvg.adding line.hit { pointer-events: none; }
+    #imgSvg line.ghost { stroke: #f59e0b; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+    #imgSvg rect.ex { fill: rgba(239,68,68,0.22); pointer-events: none; }
+    #imgSvg rect.hd { fill: rgba(34,197,94,0.15); pointer-events: none; }
+    #imgSvg rect.hi { fill: rgba(245,158,11,0.25); pointer-events: none; }
+    #imgSvg rect.area { fill: rgba(37,99,235,0.08); stroke: #2563eb; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+    #ocrImg:not([src]) { display: none; }
+    table.grid tr.manual td[contenteditable] { background: #eef5ff; }
+    .ocr-text-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .ocr-text-wrap label { font-size: 0.72rem; color: var(--muted); }
+    .grid-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .grid-tools .chk { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .grid-wrap {
+      flex: 1; min-height: 300px; max-height: 62vh; overflow: auto;
+      border: 1px solid #b4b4b4; border-radius: 4px; background: #fff;
+    }
+    table.grid {
+      border-collapse: collapse; font-family: Calibri, 'Segoe UI', Arial, sans-serif; font-size: 0.82rem;
+      color: #000; background: #fff; width: max-content; min-width: 100%;
+    }
+    table.grid th, table.grid td { border: 1px solid #d0d0d0; padding: 2px 6px; height: 22px; white-space: nowrap; }
+    table.grid thead th {
+      background: #f2f2f2; position: sticky; top: 0; z-index: 2; font-weight: 600; text-align: center; color: #444;
+    }
+    table.grid td[contenteditable] { min-width: 70px; outline: none; cursor: text; }
+    table.grid td[contenteditable]:focus { box-shadow: inset 0 0 0 2px #217346; background: #fff; }
+    table.grid tr.hdr td[contenteditable] { background: #e2efda; font-weight: 700; }
+    table.grid td.suspect { background: #fff2cc; box-shadow: inset 0 0 0 1px #f59e0b; }
+    table.grid td.rn {
+      background: #f2f2f2; color: #555; text-align: right; white-space: nowrap; position: sticky; left: 0; z-index: 1;
+      font-size: 0.72rem; min-width: 64px;
+    }
+    table.grid thead th.rn { left: 0; z-index: 3; }
+    table.grid td.rn span { display: inline-block; min-width: 24px; margin-right: 2px; }
+    table.grid .gb, table.grid .gx {
+      background: transparent; border: 1px solid transparent; color: #217346; padding: 0 4px; font-size: 0.8rem;
+      font-weight: 700; line-height: 1.1; border-radius: 3px; opacity: 0.85;
+    }
+    table.grid .gx { color: #c00; }
+    table.grid tr:hover .gb, table.grid th:hover .gx { opacity: 1; }
+    table.grid .gb:hover, table.grid .gx:hover { border-color: currentColor; background: #fff; }
+    .ocr-warn { color: var(--warning); font-size: 0.78rem; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; max-height: 54px; overflow-y: auto; }
+    .ocr-warn .line-chip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .modal-box { overflow: hidden; }
+    .ocr-body { min-width: 0; }
+    .img-col { flex: 1.15 1 0; }
+    .ocr-text-wrap { flex: 1 1 0; }
+    table.grid td[contenteditable] { max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+    .ocr-warn .line-chip {
+      background: rgba(245,158,11,0.12); border: 1px solid var(--warning); color: var(--warning);
+      border-radius: 4px; padding: 1px 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+      font-family: Consolas, 'Courier New', monospace;
+    }
+    .ocr-warn .line-chip:hover { background: rgba(245,158,11,0.3); }
+    .ocr-warn .muted { color: var(--muted); }
+    @media (max-width: 700px) { .ocr-body { flex-direction: column; } }
+
+    /* Rolagem única: print/PDF e tabela rolam juntos; barras de botões ficam fixas no topo */
+    .ocr-body { overflow-y: auto; overflow-x: hidden; max-height: none; flex: 1 1 auto; min-height: 0; align-items: flex-start; }
+    #ocrModal .modal-box { max-width: 98vw; height: 96vh; max-height: 96vh; }
+    #ocrModal.edit-mode .modal-box { max-width: 1100px; height: auto; }
+    .page-nav { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+    .page-nav .pg-label { font-size: 0.8rem; color: var(--text); min-width: 110px; text-align: center; font-weight: 600; }
+    .area-bar {
+      position: absolute; z-index: 8; display: flex; gap: 4px; background: #fff; padding: 3px 5px;
+      border: 1px solid #2563eb; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+    .area-bar button { padding: 2px 8px; font-size: 0.72rem; border-radius: 4px; background: #2563eb; color: #fff; }
+    .area-bar button.on { background: #16a34a; }
+    .area-bar button.del { background: #dc2626; }
+    .ocr-img-wrap { max-height: none; overflow-x: auto; overflow-y: hidden; flex: none; }
+    .grid-wrap { max-height: none; overflow-x: auto; overflow-y: hidden; flex: none; }
+    .img-tools, .grid-tools { position: sticky; top: 0; z-index: 6; background: var(--card); padding: 2px 0 4px; }
+    table.grid thead th { position: static; }
+    #ocrWarn { display: none !important; }
+
+    /* ===== Extrator na janela ===== */
+    .ex-col { flex: 1.3 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .ex-right { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    #ocrModal.edit-mode .ex-col, #ocrModal.edit-mode .ex-right { display: none; }
+    #ocrModal:not(.edit-mode) .img-col, #ocrModal:not(.edit-mode) .ocr-text-wrap { display: none; }
+    .ex-tools { position: sticky; top: 0; z-index: 30; background: var(--card); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 2px 0 6px; }
+    .ex-tools .chk { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+    .ex-tools input[type=number] { width: 48px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 2px 4px; font-size: 0.78rem; }
+    .ex-zoom { font-size: 0.78rem; color: var(--muted); min-width: 40px; text-align: center; }
+    .ex-hint { font-size: 0.72rem; color: var(--muted); }
+    #exViewer { overflow-x: auto; overflow-y: hidden; background: #e2e8f0; border-radius: 6px; padding: 10px; }
+    .ex-page { position: relative; margin: 0 auto 16px; background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,0.15); }
+    .ex-page canvas { display: block; }
+    .ex-page-tag { position: absolute; top: 4px; left: 4px; z-index: 5; pointer-events: none; background: rgba(30,41,59,0.7); color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 0.68rem; }
+    .ex-page-del { position: absolute; top: 4px; right: 4px; z-index: 25; background: #dc2626; color: #fff; border: none; border-radius: 5px; padding: 3px 8px; font-size: 0.72rem; }
+    .ex-page-del:hover:not(:disabled) { background: #b91c1c; }
+    .ex-sel { position: absolute; border: 2px solid #2563eb; background: rgba(37,99,235,0.08); z-index: 10; border-radius: 3px; }
+    .ex-sel.hl { box-shadow: 0 0 0 3px rgba(245,158,11,0.7); }
+    .ex-sel.mode-v, .ex-sel.mode-h { cursor: crosshair; }
+    .ex-sel.mode-v { border-color: #16a34a; }
+    .ex-sel.mode-h { border-color: #0ea5e9; }
+    .ex-sel-toolbar { position: absolute; top: -30px; left: -2px; display: flex; gap: 3px; background: #fff; padding: 3px 4px; border: 1px solid #2563eb; border-bottom: none; border-radius: 6px 6px 0 0; white-space: nowrap; z-index: 20; }
+    .ex-sel-toolbar button { padding: 2px 7px; font-size: 0.7rem; border-radius: 4px; background: #2563eb; color: #fff; }
+    .ex-sel-toolbar button.on { background: #16a34a; }
+    .ex-sel-toolbar button.del { background: #dc2626; }
+    .ex-mode-info { font-size: 0.7rem; color: #16a34a; margin-left: 4px; align-self: center; }
+    .ex-guide-v, .ex-guide-h { position: absolute; background: #2563eb; z-index: 15; }
+    .ex-guide-v { width: 2px; top: 0; bottom: 0; cursor: col-resize; }
+    .ex-guide-h { height: 2px; left: 0; right: 0; cursor: row-resize; }
+    .ex-guide-v:hover, .ex-guide-h:hover { background: #eab308; }
+    .ex-handle { position: absolute; width: 10px; height: 10px; background: #2563eb; border: 1px solid #fff; z-index: 25; border-radius: 2px; }
+    .ex-handle.nw { top: -5px; left: -5px; cursor: nw-resize; } .ex-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+    .ex-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; } .ex-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+    .ex-handle.n { top: -5px; left: 50%; transform: translateX(-50%); cursor: n-resize; } .ex-handle.s { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+    .ex-handle.w { left: -5px; top: 50%; transform: translateY(-50%); cursor: w-resize; } .ex-handle.e { right: -5px; top: 50%; transform: translateY(-50%); cursor: e-resize; }
+    #exBlocks { position: relative; }
+    .ex-block { position: absolute; left: 0; right: 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; color: #000; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .ex-block-head { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; color: #475569; font-size: 0.74rem; padding: 3px 8px; }
+    .ex-block-head b { background: #2563eb; color: #fff; border-radius: 9px; padding: 0 6px; }
+    .ex-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; table-layout: fixed; background: #fff; color: #000; }
+    .ex-table th { position: static; background: #1a365d; color: #fff; font-size: 0.7rem; text-align: center; height: 22px; padding: 0 2px; width: auto; }
+    .ex-table td { padding: 0; height: 22px; width: auto; border: 1px solid #e2e8f0; }
+    .ex-table .rn { width: 30px; text-align: center; color: #64748b; background: #f1f5f9; font-size: 0.7rem; }
+    .ex-table thead .rn { background: #1e3a5f; color: #94a3b8; }
+    .ex-table input { width: 100%; height: 22px; border: none; background: transparent; color: #000; font-family: Consolas, 'Courier New', monospace; font-size: 0.76rem; padding: 1px 5px; outline: none; }
+    .ex-table input:focus { background: #eff6ff; box-shadow: inset 0 0 0 2px #2563eb; }
+    .ex-x { background: transparent !important; color: #dc2626 !important; border: none; padding: 0 3px; font-size: 0.7rem; opacity: 0.8; }
+    .ex-x:hover { opacity: 1; background: #fee2e2 !important; }
+    .ex-table thead .ex-x { color: #fca5a5 !important; }
+    .ex-block-actions { display: flex; gap: 4px; padding: 4px 6px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
+    .ex-block-actions .btn-download { color: #1e293b; border-color: #cbd5e1; }
+
+    /* ===== Tela de Login ===== */
+    #loginOverlay {
+      position: fixed;
+      inset: 0;
+      background: #0f1419;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .login-box {
+      background: #1a2332;
+      border: 1px solid #2d3a4f;
+      border-radius: 12px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .login-box h2 {
+      margin-bottom: 8px;
+      font-size: 1.3rem;
+      color: #e7ecf3;
+    }
+
+    .login-box .login-sub {
+      color: #8b9bb4;
+      font-size: 0.8rem;
+      margin-bottom: 20px;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      background: #0f1419;
+      border: 1px solid #2d3a4f;
+      border-radius: 6px;
+      color: #e7ecf3;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .login-box input:focus {
+      border-color: #3b82f6;
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 11px;
+      margin-top: 6px;
+      background: #3b82f6;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .login-box button:hover {
+      background: #2563eb;
+    }
+
+    .login-error {
+      color: #ef4444;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tela de Login -->
+  <div id="loginOverlay">
+    <div class="login-box">
+      <h2>Acesso Restrito</h2>
+      <div class="login-sub">Solver de Soma de Subconjunto</div>
+      <input type="text" id="loginUser" placeholder="Usuário" autocomplete="off" autofocus>
+      <input type="password" id="loginPass" placeholder="Senha">
+      <button id="loginBtn">Entrar</button>
+      <div class="login-error" id="loginError">Usuário ou senha incorretos</div>
+    </div>
+  </div>
+
+  <div class="container" id="mainApp" style="display:none;">
+    <header>
+      <h1>Solver de Soma de Subconjunto</h1>
+      <p>Carregue, cole ou escolha a coluna e o valor-alvo. Clique no cabeçalho para selecionar a coluna. Ctrl+clique ou arraste para selecionar células e ver a soma.</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="group">
+        <div class="field-inline">
+          <label>Arquivo</label>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,image/*,.pdf,application/pdf" multiple />
+        </div>
+        <div class="field-inline" id="sheetField" style="display:none">
+          <label>Aba</label>
+          <select id="sheetSelect"></select>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="paste-zone" id="pasteZone" tabindex="0" title="Cole células do Excel ou um print (Ctrl+V), ou arraste um .xlsx/.csv/imagem/PDF">
+        Cole tabela, print ou PDF
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="group">
+        <div class="field-inline">
+          <label>Coluna</label>
+          <select id="columnSelect" disabled>
+            <option value="">Dados</option>
+          </select>
+        </div>
+        <div class="field-inline">
+          <label>Alvo</label>
+          <input type="text" id="targetInput" inputmode="decimal" placeholder="ex: 1.300,00" disabled />
+        </div>
+        <div class="field-inline">
+          <label>Máx.</label>
+          <input type="text" id="maxResults" inputmode="numeric" value="1" />
+        </div>
+        <button id="solveBtn" disabled>Resolver</button>
+        <button id="cancelBtn" class="danger" style="display:none">Cancelar</button>
+      </div>
+
+      <div class="status" id="loadStatus"></div>
+      <div class="progress" id="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="status" id="solveStatus"></div>
+      <div class="status" id="selectionStatus" style="display:none; color:#4ade80; font-weight:600;"></div>
+    </div>
+
+    <div class="card" id="resultsCard" style="display:none">
+      <div class="card-header-row">
+        <h2>Combinações <span class="badge" id="resultCount">0</span></h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn-download" id="expandAllBtn">Abrir todas</button>
+          <button type="button" class="btn-download" id="filterAllBtn">Ver todas na tabela</button>
+        </div>
+      </div>
+      <div class="results-list" id="resultsList"></div>
+    </div>
+
+    <div class="card" id="tableCard" style="display:none">
+      <div class="card-header-row">
+        <h2>Dados <span class="badge" id="rowCount">0</span></h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span id="filterInfo" style="display:none;font-size:0.78rem;color:var(--warning)"></span>
+          <button type="button" class="btn-download" id="showAllBtn" style="display:none">Mostrar tudo</button>
+          <button type="button" class="btn-download" id="editDataBtn" title="Editar, incluir ou excluir linhas">Editar dados</button>
+          <button type="button" class="btn-download" id="downloadMainBtn">Baixar Excel</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal de revisão do OCR -->
+  <div class="modal" id="ocrModal" style="display:none">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="ocrTitle">Leitura do print (OCR)</h2>
+        <button type="button" class="secondary" id="ocrClose">Fechar</button>
+      </div>
+      <div class="status" id="ocrStatus"></div>
+      <div class="progress" id="ocrProgress" style="display:block"><div class="progress-bar" id="ocrProgressBar"></div></div>
+      <div class="ocr-warn" id="ocrWarn"></div>
+      <div class="ocr-body">
+        <div class="ex-col" id="exCol">
+          <div class="ex-tools">
+            <button type="button" class="btn-download" id="exUndo" disabled title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+            <button type="button" class="btn-download" id="exRedo" disabled title="Refazer (Ctrl+Y)">↷ Refazer</button>
+            <button type="button" class="btn-download" id="exZoomOut" title="Diminuir (Ctrl −)">−</button>
+            <span id="exZoomLbl" class="ex-zoom">150%</span>
+            <button type="button" class="btn-download" id="exZoomIn" title="Aumentar (Ctrl +)">+</button>
+            <label class="chk" title="Distância mínima entre colunas na detecção automática">Gap colunas <input type="number" id="exGap" value="8" min="2" max="50"></label>
+            <button type="button" class="btn-download" id="exClear">Limpar seleções</button>
+            <span class="ex-hint">Arraste = selecionar • Ctrl+clique = coluna • Alt+clique = linha • Ctrl+V = mais prints</span>
+          </div>
+          <div id="exViewer"></div>
+        </div>
+        <div class="ex-right" id="exRight">
+          <div class="ex-tools">
+            <label class="chk"><input type="checkbox" id="exHeaderChk" checked> 1ª linha é cabeçalho</label>
+            <span id="exCount" class="ex-hint">Nenhuma seleção</span>
+          </div>
+          <div id="exBlocks"></div>
+        </div>
+        <div class="img-col">
+          <div class="img-tools">
+            <button type="button" class="btn-download" data-tool="area" title="Arraste um retângulo sobre a tabela: as linhas e colunas são detectadas dentro dele">▭ Selecionar área</button>
+            <button type="button" class="btn-download on" data-tool="move" title="Arrastar linhas">Mover</button>
+            <button type="button" class="btn-download" data-tool="h" title="Clique no print para criar uma linha horizontal">+ Linha</button>
+            <button type="button" class="btn-download" data-tool="v" title="Clique no print para criar uma divisão de coluna">+ Coluna</button>
+            <button type="button" class="btn-download" id="zoomOut" title="Diminuir">−</button>
+            <button type="button" class="btn-download" id="zoomIn" title="Aumentar">+</button>
+            <button type="button" class="btn-download" id="redetect" title="Voltar às linhas detectadas automaticamente">Redetectar</button>
+            <button type="button" class="btn-download" id="repeatLayout" style="display:none" title="Usa a mesma área e colunas desta página em todas as outras">Repetir nas páginas</button>
+            <span id="pageTabs" class="page-nav"></span>
+          </div>
+          <div class="ocr-img-wrap" id="ocrImgWrap">
+            <div class="img-stage" id="imgStage">
+              <div class="gut-l" id="imgGutterL"></div>
+              <div class="gut-t" id="imgGutterT"></div>
+              <img id="ocrImg" alt="Print enviado" />
+              <svg id="imgSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div class="area-bar" id="areaBar" style="display:none">
+                <button type="button" data-areatool="v" title="Clique dentro da tabela para criar uma coluna">+ |</button>
+                <button type="button" data-areatool="h" title="Clique dentro da tabela para criar uma linha">+ —</button>
+                <button type="button" class="del" id="areaDel" title="Excluir esta tabela (seleção)">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ocr-text-wrap">
+          <div class="grid-tools">
+            <button type="button" class="btn-download" id="gridAddRow">+ Linha</button>
+            <button type="button" class="btn-download" id="gridAddCol">+ Coluna</button>
+            <button type="button" class="btn-download" id="gridUndo" disabled>Desfazer</button>
+            <button type="button" class="btn-download" id="gridClear">Limpar</button>
+            <label class="chk"><input type="checkbox" id="gridHeaderChk" checked /> 1ª linha é cabeçalho</label>
+          </div>
+          <div class="grid-wrap" id="gridWrap"><table class="grid" id="gridTable"></table></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="hint" id="ocrHint"></span>
+        <button type="button" id="ocrApply" disabled>Usar estes dados</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== LOGIN (vários usuários) ==========
+    // Para adicionar ou remover usuários, edite apenas este objeto:
+    const USUARIOS = {
+      'rai': '1234',
+      'nanda': '1234',
+      'mariana': '1234',
+      'izaque': '1234'
+      // adicione mais assim:
+      // 'nome': 'senha',
+    };
+
+    const loginOverlay = document.getElementById('loginOverlay');
+    const loginUser = document.getElementById('loginUser');
+    const loginPass = document.getElementById('loginPass');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const mainApp = document.getElementById('mainApp');
+
+    if (sessionStorage.getItem('logado') === 'true') {
+      loginOverlay.style.display = 'none';
+      mainApp.style.display = 'block';
+    }
+
+    function tentarLogin() {
+      const user = loginUser.value.trim();
+      const pass = loginPass.value;
+
+      if (USUARIOS[user] && USUARIOS[user] === pass) {
+        sessionStorage.setItem('logado', 'true');
+        loginOverlay.style.display = 'none';
+        mainApp.style.display = 'block';
+        loginError.style.display = 'none';
+      } else {
+        loginError.style.display = 'block';
+        loginPass.value = '';
+        loginPass.focus();
+      }
+    }
+
+    loginBtn.addEventListener('click', tentarLogin);
+    loginPass.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tentarLogin();
+    });
+    loginUser.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loginPass.focus();
+    });
+
+    // ========== Estado ==========
+    let workbook = null;
+    let sheetData = [];
+    let headers = [];
+    let selectedIndices = new Set();
+
+    const fileInput = document.getElementById('fileInput');
+    const sheetSelect = document.getElementById('sheetSelect');
+    const sheetField = document.getElementById('sheetField');
+    const columnSelect = document.getElementById('columnSelect');
+    const targetInput = document.getElementById('targetInput');
+    const maxResults = document.getElementById('maxResults');
+    const solveBtn = document.getElementById('solveBtn');
+    const loadStatus = document.getElementById('loadStatus');
+    const solveStatus = document.getElementById('solveStatus');
+    const tableCard = document.getElementById('tableCard');
+    const dataTable = document.getElementById('dataTable');
+    const resultsCard = document.getElementById('resultsCard');
+    const resultsList = document.getElementById('resultsList');
+    const rowCount = document.getElementById('rowCount');
+    const resultCount = document.getElementById('resultCount');
+    const progress = document.getElementById('progress');
+    const progressBar = document.getElementById('progressBar');
+    const pasteZone = document.getElementById('pasteZone');
+
+    // Lê números no padrão BR (1.300,00), também com R$, sufixo D/C (débito/crédito), sinal e parênteses.
+    // Textos como códigos de conta (1.1.1.01) NÃO são números.
+    function parseNumber(val) {
+      if (val == null || val === '') return null;
+      if (typeof val === 'number') return isNaN(val) ? null : val;
+      if (val instanceof Date) return null;
+      let s = String(val).replace(/[\s ]/g, '');
+      if (!s) return null;
+      let neg = false;
+      s = s.replace(/^R\$/i, '');
+      s = s.replace(/[DC]$/i, '');                       // 2.338.396,24 D
+      if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+      if (/^-/.test(s)) { neg = !neg; s = s.slice(1); } else if (/^\+/.test(s)) s = s.slice(1);
+      if (/-$/.test(s)) { neg = !neg; s = s.slice(0, -1); }
+      s = s.replace(/^R\$/i, '');
+      if (!/^\d[\d.,]*$/.test(s) || /[.,]$/.test(s)) return null;
+      const hasDot = s.includes('.'), hasComma = s.includes(',');
+      let n;
+      if (hasDot && hasComma) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {           // 1.300,00
+          if (!/^\d{1,3}(\.\d{3})*,\d+$/.test(s)) return null;
+          n = parseFloat(s.replace(/\./g, '').replace(',', '.'));
+        } else {                                                 // 1,300.00
+          if (!/^\d{1,3}(,\d{3})*\.\d+$/.test(s)) return null;
+          n = parseFloat(s.replace(/,/g, ''));
+        }
+      } else if (hasComma) {
+        if (/^\d+,\d+$/.test(s)) n = parseFloat(s.replace(',', '.'));          // 46,65
+        else if (/^\d{1,3}(,\d{3})+$/.test(s)) n = parseFloat(s.replace(/,/g, '')); // 1,300,000
+        else return null;
+      } else if (hasDot) {
+        if (/^\d{1,3}(\.\d{3})+$/.test(s)) n = parseFloat(s.replace(/\./g, ''));   // 1.300 / 2.338.396
+        else if (/^\d+\.\d+$/.test(s)) n = parseFloat(s);                      // 19007.3
+        else return null;                                                      // 1.1.1.01
+      } else n = parseFloat(s);
+      if (isNaN(n)) return null;
+      return neg ? -n : n;
+    }
+
+    function formatBR(n) {
+      const rounded = Math.round((n + Number.EPSILON) * 1e10) / 1e10;
+      if (Number.isInteger(rounded)) {
+        return rounded.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+      }
+      return rounded.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 10 });
+    }
+
+    function formatDateBR(d) {
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const year = d.getUTCFullYear();
+      return day + '/' + month + '/' + year;
+    }
+
+    // Formato de exibição por coluna (para números que vêm como número do Excel)
+    let colFormats = {};
+    function computeColFormats() {
+      colFormats = {};
+      headers.forEach(h => {
+        let any = false, dec = 0;
+        for (const row of sheetData) {
+          const v = row[h];
+          if (typeof v !== 'number' || isNaN(v)) continue;
+          any = true;
+          const r = Math.round(v * 1e6) / 1e6;
+          const frac = String(r).split('.')[1];
+          if (frac) dec = Math.max(dec, Math.min(frac.length, 4));
+        }
+        if (any) colFormats[h] = dec > 0 ? { dec: Math.max(2, dec), group: true } : { dec: 0, group: false };
+      });
+    }
+
+    function displayCell(val, h) {
+      if (val == null || val === '') return '';
+      if (val instanceof Date && !isNaN(val.getTime())) return formatDateBR(val);
+      if (typeof val === 'number') {
+        const f = (h != null && colFormats[h]) || { dec: Number.isInteger(val) ? 0 : 2, group: !Number.isInteger(val) };
+        return val.toLocaleString('pt-BR', { minimumFractionDigits: f.dec, maximumFractionDigits: f.dec, useGrouping: f.group });
+      }
+      const s = String(val).trim();
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        let a = parseInt(m[1], 10);
+        let b = parseInt(m[2], 10);
+        let y = m[3];
+        if (y.length === 2) y = (parseInt(y, 10) > 50 ? '19' : '20') + y;
+        let day, month;
+        if (b > 12 && a <= 12) { month = a; day = b; }
+        else { day = a; month = b; }
+        return String(day).padStart(2, '0') + '/' + String(month).padStart(2, '0') + '/' + y;
+      }
+      return s; // texto (inclusive "2.338.396,24 D") aparece exatamente como está
+    }
+
+    function colLetter(idx) {
+      let s = '';
+      let n = idx;
+      do {
+        s = String.fromCharCode(65 + (n % 26)) + s;
+        n = Math.floor(n / 26) - 1;
+      } while (n >= 0);
+      return s;
+    }
+
+    function downloadExcel(rowIndices, filename) {
+      if (!headers.length || !sheetData.length) return;
+      const rows = (rowIndices == null) ? sheetData : rowIndices.map(i => sheetData[i]).filter(Boolean);
+      if (!rows.length) return;
+      const aoa = [headers.slice()];
+      rows.forEach(row => {
+        aoa.push(headers.map(h => {
+          const v = row[h];
+          const n = parseNumber(v);
+          return n !== null ? n : (v ?? '');
+        }));
+      });
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Dados');
+      XLSX.writeFile(wb, filename || 'export.xlsx');
+    }
+
+    function parsePastedText(text, forcedDelim, headerMode) {
+      text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      if (!text) return null;
+      const lines = text.split('\n').filter(l => l.trim() !== '');
+      if (!lines.length) return null;
+      const first = lines[0];
+      let delim = '\t';
+      if (forcedDelim) {
+        delim = forcedDelim;
+      } else if (!lines.slice(0, 20).some(l => l.includes('\t'))) {
+        // Vírgulas entre dígitos são decimais (padrão BR), não separadores de coluna
+        const sample = lines.slice(0, 20).map(l => l.replace(/\d,\d/g, '')).join('\n');
+        const semi = (sample.match(/;/g) || []).length;
+        const comma = (sample.match(/,/g) || []).length;
+        delim = semi > 0 && semi >= comma ? ';' : (comma > 0 ? ',' : null);
+      }
+      function splitLine(line) {
+        if (delim === null) return [line];
+        if (delim === '\t') return line.split('\t');
+        const cells = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === delim && !inQuotes) {
+            cells.push(cur);
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        cells.push(cur);
+        return cells;
+      }
+      const rows = lines.map(splitLine);
+      const maxCols = Math.max(...rows.map(r => r.length));
+      if (maxCols === 0) return null;
+      rows.forEach(r => { while (r.length < maxCols) r.push(''); });
+      const firstRow = rows[0];
+      let numericCount = 0;
+      firstRow.forEach(c => { if (parseNumber(c) !== null) numericCount++; });
+      const looksLikeHeader = headerMode === undefined ? numericCount < firstRow.length * 0.5 : !!headerMode;
+      let hdrs, dataRows;
+      if (looksLikeHeader && (rows.length > 1 || headerMode)) {
+        hdrs = firstRow.map((h, i) => {
+          const t = String(h).trim();
+          return t || ('Coluna ' + colLetter(i));
+        });
+        dataRows = rows.slice(1);
+      } else {
+        hdrs = Array.from({ length: maxCols }, (_, i) => 'Coluna ' + colLetter(i));
+        dataRows = rows;
+      }
+      const seen = {};
+      hdrs = hdrs.map(h => {
+        let name = h;
+        if (seen[name] != null) {
+          seen[name]++;
+          name = name + ' (' + seen[name] + ')';
+        } else {
+          seen[name] = 0;
+        }
+        return name;
+      });
+      const json = dataRows.map(r => {
+        const obj = {};
+        hdrs.forEach((h, i) => { obj[h] = r[i] != null ? String(r[i]).trim() : ''; });
+        return obj;
+      });
+      return { headers: hdrs, data: json };
+    }
+
+    function applyLoadedData(hdrs, data, sourceLabel) {
+      headers = hdrs;
+      sheetData = data;
+      computeColFormats();
+      workbook = null;
+      sheetField.style.display = 'none';
+      if (!sheetData.length) {
+        columnSelect.innerHTML = '<option value="">— sem dados —</option>';
+        columnSelect.disabled = true;
+        targetInput.disabled = true;
+        solveBtn.disabled = true;
+        pasteZone.classList.remove('has-data');
+        pasteZone.textContent = 'Cole aqui (Ctrl+V)';
+        loadStatus.textContent = 'Nenhuma linha de dados encontrada.';
+        loadStatus.className = 'status error';
+        renderTable();
+        return;
+      }
+      columnSelect.innerHTML = '';
+      let firstNumeric = null;
+      headers.forEach((h, idx) => {
+        const sample = sheetData.slice(0, 30).map(r => parseNumber(r[h])).filter(n => n !== null);
+        const isNumeric = sample.length >= Math.min(3, sheetData.length * 0.3);
+        const opt = document.createElement('option');
+        opt.value = h;
+        opt.textContent = colLetter(idx) + ' — ' + h + (isNumeric ? ' (núm.)' : '');
+        if (isNumeric && firstNumeric === null) firstNumeric = h;
+        columnSelect.appendChild(opt);
+      });
+      const moneyCol = pickMoneyColumn();
+      if (moneyCol || firstNumeric) columnSelect.value = moneyCol || firstNumeric;
+      columnSelect.disabled = false;
+      targetInput.disabled = false;
+      solveBtn.disabled = false;
+      pasteZone.classList.add('has-data');
+      pasteZone.textContent = sheetData.length + ' linhas';
+      renderTable();
+      resultsCard.style.display = 'none';
+      selectedIndices.clear();
+      if (typeof clearCellSelection === 'function') clearCellSelection();
+      loadStatus.textContent = sourceLabel + ': ' + sheetData.length + ' linha(s), ' + headers.length + ' coluna(s)';
+      loadStatus.className = 'status ok';
+    }
+
+    // Prefere a coluna com mais valores em dinheiro (com centavos, ex.: 1.300,00) para a busca
+    function pickMoneyColumn() {
+      let best = null, bestN = 0;
+      headers.forEach(h => {
+        let n = 0;
+        sheetData.slice(0, 200).forEach(r => { const v = String(r[h] ?? '').trim(); if (/\d[.,]\d{2}(\s*[DC])?$/i.test(v) && parseNumber(v) !== null) n++; });
+        if (n > bestN) { bestN = n; best = h; }
+      });
+      return bestN >= Math.min(3, Math.max(1, sheetData.length * 0.3)) ? best : null;
+    }
+
+    function handlePasteText(text) {
+      const parsed = parsePastedText(text);
+      if (!parsed) {
+        loadStatus.textContent = 'Nada para processar. Cole células do Excel (Ctrl+C → Ctrl+V).';
+        loadStatus.className = 'status error';
+        return;
+      }
+      applyLoadedData(parsed.headers, parsed.data, 'Colado');
+    }
+
+    function getClipboardImage(e) {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return null;
+      for (const it of items) {
+        if (it.kind === 'file' && it.type.startsWith('image/')) return it.getAsFile();
+      }
+      return null;
+    }
+
+    pasteZone.addEventListener('click', () => pasteZone.focus());
+    pasteZone.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const img = getClipboardImage(e);
+      if (img) { handleImage(img); return; }
+      const text = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (text) handlePasteText(text);
+    });
+
+    document.addEventListener('paste', (e) => {
+      if (document.activeElement === pasteZone) return;
+      const img = getClipboardImage(e);
+      if (img) { e.preventDefault(); handleImage(img); return; }
+      if (ocrModal.style.display !== 'none') return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const text = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!text || !text.trim()) return;
+      if (!text.includes('\t') && text.split(/\r?\n/).filter(l => l.trim()).length < 2) return;
+      e.preventDefault();
+      handlePasteText(text);
+    });
+
+    pasteZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      pasteZone.classList.add('drag-over');
+    });
+    pasteZone.addEventListener('dragleave', () => pasteZone.classList.remove('drag-over'));
+    pasteZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      pasteZone.classList.remove('drag-over');
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        const file = files[0];
+        const name = (file.name || '').toLowerCase();
+        if ((file.type || '').startsWith('image/') || isPdfFile(file)) { handleImage(file); return; }
+        if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) {
+          await loadFile(file);
+          return;
+        }
+      }
+      const text = e.dataTransfer && e.dataTransfer.getData('text/plain');
+      if (text) handlePasteText(text);
+    });
+
+    async function loadFile(file) {
+      loadStatus.textContent = 'Lendo arquivo...';
+      loadStatus.className = 'status';
+      try {
+        const buffer = await file.arrayBuffer();
+        workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+        sheetSelect.innerHTML = '';
+        workbook.SheetNames.forEach((name, i) => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          if (i === 0) opt.selected = true;
+          sheetSelect.appendChild(opt);
+        });
+        sheetField.style.display = workbook.SheetNames.length > 1 ? 'flex' : 'none';
+        loadSheet(workbook.SheetNames[0]);
+        loadStatus.textContent = file.name + ' (' + workbook.SheetNames.length + ' aba(s))';
+        loadStatus.className = 'status ok';
+        pasteZone.classList.add('has-data');
+        pasteZone.textContent = sheetData.length + ' linhas';
+      } catch (err) {
+        console.error(err);
+        loadStatus.textContent = 'Erro ao ler o arquivo: ' + err.message;
+        loadStatus.className = 'status error';
+      }
+    }
+
+    fileInput.addEventListener('change', async (e) => {
+      const all = [...e.target.files];
+      if (!all.length) return;
+      const pi = all.filter(f => (f.type || '').startsWith('image/') || isPdfFile(f));
+      if (pi.length) handleImage(pi, 'new');
+      else await loadFile(all[0]);
+      fileInput.value = '';
+    });
+
+    sheetSelect.addEventListener('change', () => {
+      if (workbook) loadSheet(sheetSelect.value);
+    });
+
+    // Lê a aba como o original, mas cada célula vem com o texto que o Excel exibe (padrão BR):
+    // número formatado pelo próprio formato da célula, com ponto/vírgula no padrão brasileiro.
+    function sheetToRows(sheet) {
+      const opts = { defval: '', dateNF: 'dd/mm/yyyy' };
+      const shown = XLSX.utils.sheet_to_json(sheet, Object.assign({ raw: false }, opts));
+      const raw = XLSX.utils.sheet_to_json(sheet, Object.assign({ raw: true }, opts));
+      const toBR = (w) => String(w).replace(/[.,]/g, c => (c === '.' ? ',' : '.'));
+      return shown.map((row, r) => {
+        const o = {};
+        Object.keys(row).forEach(key => {
+          const v = raw[r] ? raw[r][key] : undefined;
+          const w = row[key];
+          if (v instanceof Date && !isNaN(v.getTime())) o[key] = formatDateBR(v);
+          else if (typeof v === 'number') o[key] = (w === '' || w == null) ? formatBR(v) : toBR(w);
+          else o[key] = w;
+        });
+        return o;
+      });
+    }
+
+    function loadSheet(sheetName) {
+      const sheet = workbook.Sheets[sheetName];
+      const json = sheetToRows(sheet);
+      if (!json.length) {
+        sheetData = [];
+        headers = [];
+        renderTable();
+        columnSelect.innerHTML = '<option value="">— vazia —</option>';
+        columnSelect.disabled = true;
+        targetInput.disabled = true;
+        solveBtn.disabled = true;
+        loadStatus.textContent = 'Aba vazia.';
+        loadStatus.className = 'status error';
+        return;
+      }
+      headers = Object.keys(json[0]);
+      sheetData = json;
+      computeColFormats();
+      columnSelect.innerHTML = '';
+      let firstNumeric = null;
+      headers.forEach((h, idx) => {
+        const sample = sheetData.slice(0, 30).map(r => parseNumber(r[h])).filter(n => n !== null);
+        const isNumeric = sample.length >= Math.min(3, sheetData.length * 0.3);
+        const opt = document.createElement('option');
+        opt.value = h;
+        opt.textContent = colLetter(idx) + ' — ' + h + (isNumeric ? ' (núm.)' : '');
+        if (isNumeric && firstNumeric === null) firstNumeric = h;
+        columnSelect.appendChild(opt);
+      });
+      const moneyCol = pickMoneyColumn();
+      if (moneyCol || firstNumeric) columnSelect.value = moneyCol || firstNumeric;
+      columnSelect.disabled = false;
+      targetInput.disabled = false;
+      solveBtn.disabled = false;
+      renderTable();
+      resultsCard.style.display = 'none';
+      selectedIndices.clear();
+      if (typeof clearCellSelection === 'function') clearCellSelection();
+    }
+
+    function renderTable() {
+      if (!sheetData.length) {
+        tableCard.style.display = 'none';
+        return;
+      }
+      tableCard.style.display = 'block';
+      rowCount.textContent = sheetData.length;
+      tableFilter = null;
+      document.getElementById('filterInfo').style.display = 'none';
+      document.getElementById('showAllBtn').style.display = 'none';
+      const thead = dataTable.querySelector('thead');
+      const tbody = dataTable.querySelector('tbody');
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+      const selectedCol = columnSelect.value;
+      const hr = document.createElement('tr');
+      headers.forEach(h => {
+        const th = document.createElement('th');
+        th.textContent = h;
+        th.title = 'Clique para selecionar a coluna';
+        th.style.cursor = 'pointer';
+        if (h === selectedCol) {
+          th.style.color = '#217346';
+          th.style.background = '#e2efda';
+        }
+        th.addEventListener('click', () => {
+          if (columnSelect.value !== h) {
+            columnSelect.value = h;
+            columnSelect.dispatchEvent(new Event('change'));
+          }
+        });
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr);
+      const frag = document.createDocumentFragment();
+      sheetData.forEach((row, i) => {
+        const tr = document.createElement('tr');
+        tr.dataset.index = i;
+        if (selectedIndices.has(i)) tr.classList.add('selected-row');
+        headers.forEach(h => {
+          const td = document.createElement('td');
+          td.textContent = displayCell(row[h], h);
+          if (h === selectedCol) {
+            td.classList.add('col-selected');
+            if (parseNumber(row[h]) !== null) td.classList.add('num');
+          }
+          tr.appendChild(td);
+        });
+        frag.appendChild(tr);
+      });
+      tbody.appendChild(frag);
+    }
+
+    // Atualiza só o destaque das linhas, sem redesenhar a tabela inteira
+    function refreshRowHighlights() {
+      const tbody = dataTable.querySelector('tbody');
+      for (const tr of tbody.rows) {
+        tr.classList.toggle('selected-row', selectedIndices.has(+tr.dataset.index));
+      }
+    }
+
+    columnSelect.addEventListener('change', () => {
+      selectedIndices.clear();
+      if (typeof clearCellSelection === 'function') clearCellSelection();
+      renderTable();
+      resultsCard.style.display = 'none';
+    });
+
+    function solverCore(progress) {
+      // Recebe { cents: number[], target: number, maxFound, timeLimitMs }
+      // Devolve { solutions: number[][] (índices em cents), method, complete, ms }
+      function gcd(a, b) { while (b) { const t = a % b; a = b; b = t; } return a; }
+
+      function solve(req) {
+        const t0 = Date.now();
+        const maxFound = Math.max(1, req.maxFound | 0);
+        const cap = Math.max(maxFound * 20, 200);
+        const deadline = t0 + (req.timeLimitMs || 20000);
+        let T = req.target;
+        let items = [];
+        let total = 0;
+        req.cents.forEach((c, i) => { if (c > 0 && c <= T) { items.push({ i, c }); total += c; } });
+        const finish = (r) => {
+          r.solutions.sort((a, b) => a.length - b.length || cmpLex(a, b));
+          r.solutions = r.solutions.slice(0, maxFound);
+          r.ms = Date.now() - t0;
+          return r;
+        };
+        if (!items.length || total < T) return finish({ solutions: [], method: 'pré-filtro', complete: true });
+        if (total === T) return finish({ solutions: [items.map(x => x.i)], method: 'soma total', complete: true });
+
+        // Reduz pelo MDC (ex.: todos múltiplos de 100 centavos -> trabalha em reais)
+        let g = T;
+        items.forEach(x => { g = gcd(g, x.c); });
+        if (g > 1) { T = T / g; items = items.map(x => ({ i: x.i, c: x.c / g })); }
+
+        const n = items.length;
+        const W = Math.ceil((T + 1) / 32);
+        const dpBytes = (n + 1) * W * 4;
+        const dpOk = dpBytes <= 300e6;
+        const mitmCost = n <= 44 ? Math.pow(2, Math.ceil(n / 2)) * 6 : Infinity;
+        const dpCost = n * W;
+
+        let r = null;
+        try {
+          if (dpOk && dpCost <= mitmCost) r = dp(items, T, cap);
+          else if (n <= 44) r = mitm(items, T, cap);
+          else if (dpOk) r = dp(items, T, cap);
+        } catch (e) {
+          r = null; // falta de memória -> cai para a busca com poda
+        }
+        if (!r) r = dfs(items, T, maxFound, deadline);
+        return finish(r);
+      }
+
+      function cmpLex(a, b) {
+        const len = Math.min(a.length, b.length);
+        for (let i = 0; i < len; i++) if (a[i] !== b[i]) return a[i] - b[i];
+        return a.length - b.length;
+      }
+
+      // ---------- Programação dinâmica com bitset (muitos valores, alvo moderado) ----------
+      function dp(items, T, cap) {
+        const n = items.length;
+        const W = Math.ceil((T + 1) / 32);
+        const rows = new Uint32Array((n + 1) * W);
+        rows[0] = 1;
+        for (let k = 0; k < n; k++) {
+          const v = items[k].c;
+          const src = k * W, dst = (k + 1) * W;
+          const ws = Math.floor(v / 32), bs = v % 32;
+          for (let w = 0; w < W; w++) {
+            let x = rows[src + w];
+            const j = w - ws;
+            if (j >= 0) {
+              if (bs === 0) x |= rows[src + j];
+              else {
+                x |= rows[src + j] << bs;
+                if (j > 0) x |= rows[src + j - 1] >>> (32 - bs);
+              }
+            }
+            rows[dst + w] = x;
+          }
+          if ((k & 7) === 0) progress(0.1 + 0.8 * (k / n), 'Calculando somas possíveis...');
+        }
+        const get = (k, s) => (rows[k * W + (s >>> 5)] >>> (s & 31)) & 1;
+        const out = [];
+        if (!get(n, T)) return { solutions: out, method: 'programação dinâmica', complete: true };
+        const chosen = [];
+        (function rec(k, s) {
+          if (out.length >= cap) return;
+          if (s === 0) { out.push(chosen.slice().sort((a, b) => a - b)); return; }
+          if (k === 0) return;
+          const it = items[k - 1];
+          if (s >= it.c && get(k - 1, s - it.c)) { chosen.push(it.i); rec(k - 1, s - it.c); chosen.pop(); }
+          if (out.length >= cap) return;
+          if (get(k - 1, s)) rec(k - 1, s);
+        })(n, T);
+        return { solutions: out, method: 'programação dinâmica', complete: out.length < cap };
+      }
+
+      // ---------- Meet-in-the-middle com arrays tipados (até 44 valores, alvo grande) ----------
+      function mitm(items, T, cap) {
+        const n = items.length, h = n >> 1;
+        const A = items.slice(0, h), B = items.slice(h);
+        function sums(arr) {
+          const size = 1 << arr.length;
+          const s = new Float64Array(size);
+          for (let mask = 1; mask < size; mask++) {
+            const low = mask & -mask;
+            s[mask] = s[mask ^ low] + arr[31 - Math.clz32(low)].c;
+          }
+          return s;
+        }
+        progress(0.15, 'Gerando somas (metade 1)...');
+        const sA = sums(A);
+        progress(0.35, 'Gerando somas (metade 2)...');
+        const sB = sums(B);
+        let hs = 1; while (hs < sB.length * 2) hs <<= 1;
+        const hm = hs - 1;
+        const head = new Int32Array(hs).fill(-1);
+        const next = new Int32Array(sB.length);
+        const hash = (x) => {
+          const lo = (x % 4294967296) >>> 0;
+          const hi = Math.floor(x / 4294967296) >>> 0;
+          let k = Math.imul(lo ^ Math.imul(hi, 0x9e3779b1), 0x85ebca6b);
+          k ^= k >>> 13;
+          k = Math.imul(k, 0xc2b2ae35);
+          k ^= k >>> 16;
+          return k & hm;
+        };
+        for (let m = 0; m < sB.length; m++) {
+          if (sB[m] > T) continue;
+          const b = hash(sB[m]);
+          next[m] = head[b];
+          head[b] = m;
+        }
+        progress(0.6, 'Cruzando as metades...');
+        const out = [];
+        const sizeA = sA.length;
+        outer:
+        for (let ma = 0; ma < sizeA; ma++) {
+          const sa = sA[ma];
+          if (sa > T) continue;
+          const need = T - sa;
+          for (let mb = head[hash(need)]; mb !== -1; mb = next[mb]) {
+            if (sB[mb] !== need) continue;
+            if (ma === 0 && mb === 0) continue;
+            const idx = [];
+            for (let b = 0; b < A.length; b++) if (ma & (1 << b)) idx.push(A[b].i);
+            for (let b = 0; b < B.length; b++) if (mb & (1 << b)) idx.push(B[b].i);
+            idx.sort((x, y) => x - y);
+            out.push(idx);
+            if (out.length >= cap) break outer;
+          }
+          if ((ma & 0xFFFF) === 0) progress(0.6 + 0.35 * (ma / sizeA), 'Cruzando as metades...');
+        }
+        return { solutions: out, method: 'meet-in-the-middle', complete: out.length < cap };
+      }
+
+      // ---------- Busca com poda + memória de falhas (casos enormes), com limite de tempo ----------
+      function dfs(items, T, cap, deadline) {
+        const arr = items.slice().sort((a, b) => b.c - a.c);
+        const n = arr.length;
+        const suffix = new Float64Array(n + 1);
+        for (let k = n - 1; k >= 0; k--) suffix[k] = suffix[k + 1] + arr[k].c;
+        const failed = new Set();
+        const out = [];
+        const chosen = [];
+        let ops = 0, timedOut = false;
+        function rec(k, rem) {
+          if (rem === 0) { out.push(chosen.map(j => arr[j].i).sort((a, b) => a - b)); return true; }
+          if (k >= n || suffix[k] < rem) return false;
+          const key = k * 1e13 + rem;
+          if (failed.has(key)) return false;
+          let found = false;
+          for (let j = k; j < n; j++) {
+            if (out.length >= cap || timedOut) return true;
+            if ((++ops & 0x3FFF) === 0) {
+              if (Date.now() > deadline) { timedOut = true; return true; }
+              progress(0.5, 'Buscando... ' + out.length + ' encontrada(s)');
+            }
+            const c = arr[j].c;
+            if (c > rem) continue;
+            if (suffix[j] < rem) break;
+            if (j > k && c === arr[j - 1].c) continue; // evita repetir combinações de valores iguais
+            chosen.push(j);
+            if (rec(j + 1, rem - c)) found = true;
+            chosen.pop();
+          }
+          if (!found && !timedOut && failed.size < 3e6) failed.add(key);
+          return found;
+        }
+        rec(0, T);
+        return { solutions: out, method: 'busca com poda', complete: !timedOut && out.length < cap, timedOut };
+      }
+
+      return { solve };
+    }
+
+    let currentSolverWorker = null;
+    let solverWorkerUrl = null;
+
+    function runSolver(payload, onProgress) {
+      // Roda o solver num Web Worker (não trava a tela). Se o navegador bloquear, roda na própria página.
+      return new Promise((resolve, reject) => {
+        let worker = null;
+        try {
+          if (!solverWorkerUrl) {
+            const src = solverCore.toString() +
+              '\nconst core = solverCore(function(p,msg){ self.postMessage({type:"progress",p:p,msg:msg}); });' +
+              '\nself.onmessage = function(e){ try { var r = core.solve(e.data); r.type = "done"; self.postMessage(r); }' +
+              ' catch(err) { self.postMessage({type:"error", message: String(err && err.message || err)}); } };';
+            solverWorkerUrl = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
+          }
+          worker = new Worker(solverWorkerUrl);
+        } catch (_) { worker = null; }
+
+        if (!worker) {
+          setTimeout(() => {
+            try { resolve(solverCore(onProgress).solve(payload)); } catch (err) { reject(err); }
+          }, 30);
+          return;
+        }
+        currentSolverWorker = worker;
+        worker.onmessage = (e) => {
+          const m = e.data;
+          if (m.type === 'progress') onProgress(m.p, m.msg);
+          else if (m.type === 'done') { worker.terminate(); currentSolverWorker = null; resolve(m); }
+          else if (m.type === 'error') { worker.terminate(); currentSolverWorker = null; reject(new Error(m.message)); }
+        };
+        worker.onerror = (e) => { worker.terminate(); currentSolverWorker = null; reject(new Error(e.message || 'Falha no processamento')); };
+        worker._reject = reject;
+        worker.postMessage(payload);
+      });
+    }
+
+    const cancelBtn = document.getElementById('cancelBtn');
+    cancelBtn.addEventListener('click', () => {
+      if (currentSolverWorker) {
+        const w = currentSolverWorker;
+        currentSolverWorker = null;
+        w.terminate();
+        if (w._reject) w._reject(new Error('cancelado'));
+      }
+    });
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function buildResultTableHtml(idxs, col) {
+      let html = '<div class="result-table-wrap"><table class="result-table"><thead><tr>';
+      headers.forEach(h => { html += '<th>' + escapeHtml(h) + '</th>'; });
+      html += '</tr></thead><tbody>';
+      idxs.forEach(i => {
+        const row = sheetData[i];
+        html += '<tr data-index="' + i + '" title="Duplo clique: ir para esta linha na tabela">';
+        headers.forEach(h => {
+          const shown = escapeHtml(displayCell(row[h], h));
+          html += (h === col && parseNumber(row[h]) !== null) ? '<td class="num">' + shown + '</td>' : '<td>' + shown + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+      return html;
+    }
+
+    solveBtn.addEventListener('click', async () => {
+      const col = columnSelect.value;
+      const target = parseNumber(targetInput.value);
+      if (!col) {
+        solveStatus.textContent = 'Selecione a coluna numérica.';
+        solveStatus.className = 'status error';
+        return;
+      }
+      if (target === null || target <= 0) {
+        solveStatus.textContent = 'Informe um valor-alvo válido (> 0).';
+        solveStatus.className = 'status error';
+        return;
+      }
+      const values = [];
+      sheetData.forEach((row, i) => {
+        const n = parseNumber(row[col]);
+        if (n !== null && n > 0) values.push({ index: i, value: n });
+      });
+      if (values.length === 0) {
+        solveStatus.textContent = 'Nenhum número válido na coluna.';
+        solveStatus.className = 'status error';
+        return;
+      }
+      const max = Math.max(1, parseInt(maxResults.value, 10) || 1);
+      solveStatus.textContent = 'Buscando entre ' + values.length + ' números...';
+      solveStatus.className = 'status';
+      progress.style.display = 'block';
+      progressBar.style.width = '5%';
+      solveBtn.disabled = true;
+      cancelBtn.style.display = '';
+
+      let result;
+      try {
+        result = await runSolver({
+          cents: values.map(v => Math.round(v.value * 100)),
+          target: Math.round(target * 100),
+          maxFound: max,
+          timeLimitMs: 20000
+        }, (p, msg) => {
+          progressBar.style.width = Math.round(Math.min(0.98, p) * 100) + '%';
+          if (msg) solveStatus.textContent = msg + ' (' + values.length + ' números)';
+        });
+      } catch (err) {
+        solveBtn.disabled = false;
+        cancelBtn.style.display = 'none';
+        progress.style.display = 'none';
+        progressBar.style.width = '0%';
+        solveStatus.textContent = err.message === 'cancelado' ? 'Busca cancelada.' : 'Erro: ' + err.message;
+        solveStatus.className = 'status error';
+        return;
+      }
+
+      progressBar.style.width = '100%';
+      const subsets = result.solutions.map(s => s.map(k => values[k].index).sort((a, b) => a - b));
+      const tempo = result.ms < 1000 ? result.ms + ' ms' : (result.ms / 1000).toFixed(1).replace('.', ',') + ' s';
+      const info = ' em ' + tempo + ' (' + result.method + ')';
+
+      selectedIndices.clear();
+      if (typeof clearCellSelection === 'function') clearCellSelection();
+      resultsList.innerHTML = '';
+      resultsCard.style.display = 'block';
+
+      if (subsets.length === 0) {
+        resultCount.textContent = '0';
+        if (result.timedOut) {
+          resultsList.innerHTML = '<div class="empty">Tempo esgotado sem encontrar combinação para ' + formatBR(target) + '. Tente filtrar a lista (menos linhas) ou conferir o alvo.</div>';
+          solveStatus.textContent = 'Tempo esgotado' + info + '.';
+        } else {
+          resultsList.innerHTML = '<div class="empty">Nenhuma combinação que some ' + formatBR(target) + '.</div>';
+          solveStatus.textContent = 'Nenhuma solução' + info + '.';
+        }
+        solveStatus.className = 'status error';
+      } else {
+        const maybeMore = !result.complete || subsets.length >= max;
+        resultCount.textContent = subsets.length + (maybeMore ? '+' : '');
+        const frag = document.createDocumentFragment();
+        subsets.forEach((idxs, solNum) => {
+          idxs.forEach(i => selectedIndices.add(i));
+          let sum = 0;
+          idxs.forEach(i => { const v = parseNumber(sheetData[i][col]); if (v !== null) sum += v; });
+          const card = document.createElement('div');
+          card.className = 'result-card' + (subsets.length > 3 && solNum > 0 ? ' collapsed' : '');
+          const header = document.createElement('div');
+          header.className = 'result-card-header';
+          const h3 = document.createElement('h3');
+          h3.innerHTML = '<button type="button" class="toggle">' + (card.classList.contains('collapsed') ? '▸' : '▾') + '</button>' +
+            'Combinação ' + (solNum + 1) + ' <span class="summary">· ' + idxs.length + ' itens · Soma = <strong>' + escapeHtml(formatBR(sum)) + '</strong></span>';
+          h3.addEventListener('click', () => {
+            card.classList.toggle('collapsed');
+            h3.querySelector('.toggle').textContent = card.classList.contains('collapsed') ? '▸' : '▾';
+          });
+          header.appendChild(h3);
+          const btns = document.createElement('div');
+          btns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'btn-download';
+          viewBtn.textContent = 'Ver na tabela';
+          viewBtn.addEventListener('click', () => {
+            resultsList.querySelectorAll('.result-card.active').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            applyTableFilter(new Set(idxs), 'Combinação ' + (solNum + 1));
+            tableCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn-download';
+          dlBtn.textContent = 'Baixar Excel';
+          dlBtn.addEventListener('click', () => downloadExcel(idxs, 'combinacao_' + (solNum + 1) + '.xlsx'));
+          btns.appendChild(viewBtn);
+          btns.appendChild(dlBtn);
+          header.appendChild(btns);
+          card.appendChild(header);
+          const body = document.createElement('div');
+          body.className = 'result-body';
+          body.innerHTML = buildResultTableHtml(idxs, col);
+          const sumLine = document.createElement('div');
+          sumLine.className = 'sum-line';
+          sumLine.textContent = 'Soma = ' + formatBR(sum);
+          body.appendChild(sumLine);
+          card.appendChild(body);
+          frag.appendChild(card);
+        });
+        resultsList.appendChild(frag);
+        solveStatus.textContent = subsets.length + ' combinação(ões) = ' + formatBR(target) + info +
+          (result.timedOut ? ' — tempo esgotado, pode haver outras.' : '');
+        solveStatus.className = 'status ok';
+      }
+      applyTableFilter(null);
+      refreshRowHighlights();
+      resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      solveBtn.disabled = false;
+      cancelBtn.style.display = 'none';
+      setTimeout(() => { progress.style.display = 'none'; progressBar.style.width = '0%'; }, 400);
+    });
+    targetInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !solveBtn.disabled) solveBtn.click();
+    });
+
+    // ========== Filtro da tabela principal / navegação pelas combinações ==========
+    const showAllBtn = document.getElementById('showAllBtn');
+    const filterInfo = document.getElementById('filterInfo');
+    let tableFilter = null;
+
+    function applyTableFilter(set, label) {
+      tableFilter = set;
+      const tbody = dataTable.querySelector('tbody');
+      let shown = 0;
+      for (const tr of tbody.rows) {
+        const hide = !!set && !set.has(+tr.dataset.index);
+        tr.hidden = hide;
+        if (!hide) shown++;
+      }
+      if (typeof clearCellSelection === 'function') clearCellSelection();
+      if (set) {
+        rowCount.textContent = shown + ' de ' + sheetData.length;
+        filterInfo.textContent = 'Mostrando só: ' + label;
+        filterInfo.style.display = '';
+        showAllBtn.style.display = '';
+      } else {
+        rowCount.textContent = sheetData.length;
+        filterInfo.style.display = 'none';
+        showAllBtn.style.display = 'none';
+        resultsList.querySelectorAll('.result-card.active').forEach(c => c.classList.remove('active'));
+      }
+    }
+
+    showAllBtn.addEventListener('click', () => applyTableFilter(null));
+
+    document.getElementById('filterAllBtn').addEventListener('click', () => {
+      if (!selectedIndices.size) return;
+      resultsList.querySelectorAll('.result-card.active').forEach(c => c.classList.remove('active'));
+      applyTableFilter(new Set(selectedIndices), 'todas as combinações');
+      tableCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    document.getElementById('expandAllBtn').addEventListener('click', (e) => {
+      const cards = resultsList.querySelectorAll('.result-card');
+      const anyCollapsed = [...cards].some(c => c.classList.contains('collapsed'));
+      cards.forEach(c => {
+        c.classList.toggle('collapsed', !anyCollapsed);
+        const t = c.querySelector('.toggle');
+        if (t) t.textContent = anyCollapsed ? '▾' : '▸';
+      });
+      e.target.textContent = anyCollapsed ? 'Fechar todas' : 'Abrir todas';
+    });
+
+    // Duplo clique numa linha do resultado -> vai até ela na tabela principal
+    resultsList.addEventListener('dblclick', (e) => {
+      const tr = e.target.closest('tr[data-index]');
+      if (!tr) return;
+      const idx = +tr.dataset.index;
+      if (tableFilter && !tableFilter.has(idx)) applyTableFilter(null);
+      const target = dataTable.querySelector('tbody tr[data-index="' + idx + '"]');
+      if (!target) return;
+      clearCellSelection();
+      const wrap = dataTable.closest('.table-wrap');
+      tableCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      wrap.scrollTop += target.getBoundingClientRect().top - wrap.getBoundingClientRect().top - wrap.clientHeight / 2;
+      target.classList.remove('flash');
+      void target.offsetWidth;
+      target.classList.add('flash');
+    });
+
+    document.getElementById('downloadMainBtn').addEventListener('click', () => {
+      downloadExcel(null, 'planilha_completa.xlsx');
+    });
+
+    // ========== Seleção de células ==========
+    let selectedCells = new Set();
+    let lastClickedCell = null;
+    let isDragging = false;
+    let dragStartCell = null;
+    let dragTable = null;
+    let dragAdditive = false;
+    let lastSelectionSumText = '';
+
+    const selectionStatus = document.getElementById('selectionStatus');
+    selectionStatus.title = 'Duplo clique para copiar apenas o resultado da soma';
+    selectionStatus.style.cursor = 'pointer';
+    selectionStatus.style.userSelect = 'none';
+
+    function clearCellSelection() {
+      selectedCells.forEach(td => {
+        td.classList.remove('cell-selected');
+        td.classList.remove('cell-selecting');
+      });
+      selectedCells.clear();
+      lastClickedCell = null;
+      updateSelectionSum();
+    }
+
+    function updateSelectionSum() {
+      let sum = 0;
+      let count = 0;
+      selectedCells.forEach(cell => {
+        const n = parseNumber(cell.textContent);
+        if (n !== null) { sum += n; count++; }
+      });
+      if (selectedCells.size === 0 || count === 0) {
+        selectionStatus.style.display = 'none';
+        selectionStatus.innerHTML = '';
+        lastSelectionSumText = '';
+        return;
+      }
+      lastSelectionSumText = formatBR(sum);
+      selectionStatus.style.display = 'block';
+      selectionStatus.innerHTML =
+        'Soma selecionada = <strong style="color:#4ade80">' + lastSelectionSumText + '</strong>' +
+        '  (' + count + (count === 1 ? ' valor' : ' valores') + ') ' +
+        '<button type="button" id="btnCopySumOnly" style="margin-left:10px;padding:2px 10px;font-size:0.75rem;font-weight:600;background:transparent;border:1px solid #4ade80;color:#4ade80;border-radius:5px;cursor:pointer;">Copiar soma</button>';
+      const btn = document.getElementById('btnCopySumOnly');
+      if (btn) {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          copySelectionSumOnly();
+        });
+      }
+    }
+
+    function copySelectionSumOnly() {
+      if (!lastSelectionSumText) return false;
+      const text = lastSelectionSumText;
+      function flashOk() {
+        const btn = document.getElementById('btnCopySumOnly');
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = 'Copiado!';
+          btn.style.borderColor = '#22c55e';
+          btn.style.color = '#22c55e';
+          setTimeout(() => {
+            if (document.getElementById('btnCopySumOnly') === btn) {
+              btn.textContent = old;
+              btn.style.borderColor = '#4ade80';
+              btn.style.color = '#4ade80';
+            }
+          }, 900);
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(flashOk).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); flashOk(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      return true;
+    }
+
+    selectionStatus.addEventListener('dblclick', (e) => {
+      if (e.target && e.target.id === 'btnCopySumOnly') return;
+      e.preventDefault();
+      e.stopPropagation();
+      copySelectionSumOnly();
+    });
+
+    // Posição da célula em O(1) (antes varria todas as células da tabela a cada movimento do mouse)
+    function getCellRC(table, cell) {
+      const tr = cell.parentElement;
+      if (!tr || cell.closest('table') !== table) return null;
+      return { row: tr.rowIndex, col: cell.cellIndex };
+    }
+
+    function cellAt(table, r, c) {
+      const tr = table.rows[r];
+      return tr && !tr.hidden ? tr.cells[c] : null;
+    }
+
+    function selectRange(table, startCell, endCell, additive) {
+      const s = getCellRC(table, startCell);
+      const e = getCellRC(table, endCell);
+      if (!s || !e) return;
+      const r1 = Math.min(s.row, e.row);
+      const r2 = Math.max(s.row, e.row);
+      const c1 = Math.min(s.col, e.col);
+      const c2 = Math.max(s.col, e.col);
+      if (!additive) {
+        selectedCells.forEach(td => {
+          if (td.closest('table') === table) {
+            td.classList.remove('cell-selected');
+            selectedCells.delete(td);
+          }
+        });
+      }
+      for (let r = r1; r <= r2; r++) {
+        for (let c = c1; c <= c2; c++) {
+          const td = cellAt(table, r, c);
+          if (td) {
+            td.classList.add('cell-selected');
+            td.classList.remove('cell-selecting');
+            selectedCells.add(td);
+          }
+        }
+      }
+      lastClickedCell = endCell;
+      updateSelectionSum();
+    }
+
+    function previewRange(table, startCell, endCell) {
+      table.querySelectorAll('.cell-selecting').forEach(el => el.classList.remove('cell-selecting'));
+      const s = getCellRC(table, startCell);
+      const e = getCellRC(table, endCell);
+      if (!s || !e) return;
+      const r1 = Math.min(s.row, e.row);
+      const r2 = Math.max(s.row, e.row);
+      const c1 = Math.min(s.col, e.col);
+      const c2 = Math.max(s.col, e.col);
+      for (let r = r1; r <= r2; r++) {
+        for (let c = c1; c <= c2; c++) {
+          const td = cellAt(table, r, c);
+          if (td && !selectedCells.has(td)) td.classList.add('cell-selecting');
+        }
+      }
+    }
+
+    function isOurTable(table) {
+      return table && (table.closest('#tableCard') || table.closest('#resultsCard'));
+    }
+
+    document.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const cell = e.target.closest('td, th');
+      if (!cell) return;
+      const table = cell.closest('table');
+      if (!isOurTable(table)) return;
+      if (cell.tagName === 'TH' && table.id === 'dataTable' && !e.ctrlKey && !e.metaKey && !e.shiftKey) return;
+      isDragging = true;
+      dragStartCell = cell;
+      dragTable = table;
+      dragAdditive = e.ctrlKey || e.metaKey;
+      if (!dragAdditive && !e.shiftKey) clearCellSelection();
+      cell.classList.add('cell-selected');
+      selectedCells.add(cell);
+      lastClickedCell = cell;
+      updateSelectionSum();
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging || !dragStartCell || !dragTable) return;
+      const cell = e.target.closest('td, th');
+      if (!cell || cell.closest('table') !== dragTable) return;
+      previewRange(dragTable, dragStartCell, cell);
+      const s = getCellRC(dragTable, dragStartCell);
+      const eRC = getCellRC(dragTable, cell);
+      if (s && eRC) {
+        let sum = 0, count = 0;
+        const r1 = Math.min(s.row, eRC.row), r2 = Math.max(s.row, eRC.row);
+        const c1 = Math.min(s.col, eRC.col), c2 = Math.max(s.col, eRC.col);
+        const tempSet = dragAdditive ? new Set(selectedCells) : new Set();
+        for (let r = r1; r <= r2; r++) {
+          for (let c = c1; c <= c2; c++) {
+            const td = cellAt(dragTable, r, c);
+            if (td) tempSet.add(td);
+          }
+        }
+        tempSet.forEach(td => {
+          const n = parseNumber(td.textContent);
+          if (n !== null) { sum += n; count++; }
+        });
+        if (count > 0) {
+          lastSelectionSumText = formatBR(sum);
+          selectionStatus.style.display = 'block';
+          selectionStatus.textContent = 'Soma selecionada = ' + lastSelectionSumText +
+            '  (' + count + (count === 1 ? ' valor' : ' valores') + ')';
+        }
+      }
+    });
+
+    let justFinishedDrag = false;
+    document.addEventListener('mouseup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      justFinishedDrag = true;
+      setTimeout(() => { justFinishedDrag = false; }, 50);
+      const cell = e.target.closest('td, th');
+      const endCell = (cell && cell.closest('table') === dragTable) ? cell : dragStartCell;
+      if (dragTable && dragStartCell && endCell) {
+        selectRange(dragTable, dragStartCell, endCell, dragAdditive);
+      }
+      if (dragTable) {
+        dragTable.querySelectorAll('.cell-selecting').forEach(el => el.classList.remove('cell-selecting'));
+      }
+      dragStartCell = null;
+      dragTable = null;
+    });
+
+    document.addEventListener('click', (e) => {
+      if (isDragging || justFinishedDrag) return;
+      const cell = e.target.closest('td, th');
+      if (!cell && !e.target.closest('button, input, select, .paste-zone, .toolbar')) {
+        clearCellSelection();
+      }
+    });
+
+    document.addEventListener('copy', (e) => {
+      if (selectedCells.size === 0) return;
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#ocrModal')) return;
+      const byTable = new Map();
+      selectedCells.forEach(cell => {
+        const table = cell.closest('table');
+        if (!byTable.has(table)) byTable.set(table, []);
+        byTable.get(table).push(cell);
+      });
+      const parts = [];
+      byTable.forEach((cells, table) => {
+        const rcs = cells.map(c => getCellRC(table, c)).filter(Boolean);
+        if (!rcs.length) return;
+        const minRow = Math.min(...rcs.map(x => x.row)), maxRow = Math.max(...rcs.map(x => x.row));
+        const minCol = Math.min(...rcs.map(x => x.col)), maxCol = Math.max(...rcs.map(x => x.col));
+        const set = new Set(cells);
+        for (let r = minRow; r <= maxRow; r++) {
+          const rowVals = [];
+          for (let c = minCol; c <= maxCol; c++) {
+            const td = cellAt(table, r, c);
+            rowVals.push(td && set.has(td) ? (td.textContent || '').trim() : '');
+          }
+          if (rowVals.some(v => v !== '')) parts.push(rowVals.join('\t'));
+        }
+      });
+      if (parts.length) {
+        e.preventDefault();
+        e.clipboardData.setData('text/plain', parts.join('\n'));
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') clearCellSelection();
+    });
+
+    // ========== OCR: ler prints / imagens ==========
+    // O Tesseract.js (~ alguns MB) só é baixado na primeira vez que um print é usado.
+    const ocrModal = document.getElementById('ocrModal');
+    const ocrStatus = document.getElementById('ocrStatus');
+    const ocrProgress = document.getElementById('ocrProgress');
+    const ocrProgressBar = document.getElementById('ocrProgressBar');
+    const ocrWarn = document.getElementById('ocrWarn');
+    const ocrImg = document.getElementById('ocrImg');
+    const ocrApply = document.getElementById('ocrApply');
+    let tesseractLoading = null;
+    let ocrWorkerPromise = null;
+    let ocrLogger = null;
+    let ocrBusy = false;
+    let ocrNumericPass = false;
+    let ocrQueue = [];
+    let ocrLowConf = new Set();
+    let ocrCutLines = [];
+
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve();
+      if (!tesseractLoading) {
+        tesseractLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          s.onload = resolve;
+          s.onerror = () => { tesseractLoading = null; reject(new Error('Não foi possível carregar o OCR. Verifique a internet.')); };
+          document.head.appendChild(s);
+        });
+      }
+      return tesseractLoading;
+    }
+
+    function getOcrWorker() {
+      if (!ocrWorkerPromise) {
+        ocrWorkerPromise = (async () => {
+          await loadTesseract();
+          const w = await Tesseract.createWorker('por', 1, { logger: m => { if (ocrLogger) ocrLogger(m); } });
+          await w.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '6' });
+          return w;
+        })().catch(err => { ocrWorkerPromise = null; throw err; });
+      }
+      return ocrWorkerPromise;
+    }
+
+    // Amplia, passa para tons de cinza, inverte tema escuro e estica o contraste: melhora muito a leitura de prints
+    async function preprocessImage(file) {
+      const bmp = await createImageBitmap(file);
+      let scale = 1;
+      if (bmp.width < 1200) scale = 3; else if (bmp.width < 2200) scale = 2;
+      while (bmp.width * scale > 6000 || bmp.height * scale > 9000) scale *= 0.8;
+      const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, w, h);
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      let total = 0;
+      const gray = new Uint8ClampedArray(w * h);
+      for (let p = 0, q = 0; p < d.length; p += 4, q++) {
+        const g = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+        gray[q] = g; total += g;
+      }
+      const invert = total / gray.length < 120;
+      const hist = new Uint32Array(256);
+      for (let q = 0; q < gray.length; q++) { if (invert) gray[q] = 255 - gray[q]; hist[gray[q]]++; }
+      let lo = 0, hi = 255, acc = 0;
+      const cut = gray.length * 0.01;
+      for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > cut) { lo = v; break; } }
+      acc = 0;
+      for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cut) { hi = v; break; } }
+      const range = Math.max(1, hi - lo);
+      for (let p = 0, q = 0; p < d.length; p += 4, q++) {
+        const v = Math.max(0, Math.min(255, (gray[q] - lo) * 255 / range));
+        d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      cv._scale = w / bmp.width; cv._w = bmp.width; cv._h = bmp.height;
+      return cv;
+    }
+
+    // Devolve { lines, cut }: "cut" são linhas cortadas na borda de cima/baixo do print (descartadas)
+    function ocrLines(data, imgH) {
+      let lines = data.lines;
+      if (!lines || !lines.length) {
+        lines = [];
+        (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => lines.push(l))));
+      }
+      const all = lines.map(l => (l.words || [])
+        .filter(w => w.text && w.text.trim())
+        .map(w => ({ text: w.text.trim(), x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1, h: w.bbox.y1 - w.bbox.y0, conf: w.confidence })))
+        .filter(ws => ws.length);
+      const keep = [], cut = [], cutWords = [];
+      const hs = all.flat().map(w => w.h).sort((a, b) => a - b);
+      const hMed = hs[hs.length >> 1] || 20;
+      all.forEach(ws => {
+        const top = Math.min(...ws.map(w => w.y0));
+        const bottom = Math.max(...ws.map(w => w.y1));
+        const tall = Math.max(...ws.map(w => w.h));
+        const edge = Math.max(3, hMed * 0.15);
+        const touchesEdge = top <= edge || (imgH && bottom >= imgH - edge);
+        if (touchesEdge && (tall < hMed * 0.85 || top <= 1 || (imgH && bottom >= imgH - 1))) {
+          cut.push(ws.map(w => w.text).join(' '));
+          cutWords.push(ws);
+        } else keep.push(ws);
+      });
+      return { lines: keep, cut, cutWords };
+    }
+
+    function isMostlyNumeric(lines) {
+      if (!lines.length) return false;
+      let num = 0;
+      lines.forEach(ws => { const t = ws.map(w => w.text).join(''); if (/^[R$\d.,;:\-OoIlS|]+$/.test(t) && /\d/.test(t)) num++; });
+      return num / lines.length >= 0.7;
+    }
+
+    function fixNumericCell(t) {
+      let s = t.trim();
+      // dois ou mais números completos na mesma célula: corrige cada um e mantém separados
+      const toks = s.split(/\s+/);
+      if (toks.length > 1 && toks.every(x => /\d[.,;:]\d{2}$/.test(x) && /^[R$\d.,;:\-OoIlS|]+$/.test(x)))
+        return toks.map(fixNumericCell).join(' ');
+      // só mexe em células que são claramente números (dígitos + separadores, com poucas letras confundidas)
+      if (!/\d/.test(s) || !/^[R$\s\d.,;:'`\-OoIlS|]+$/.test(s)) return s;
+      const letters = (s.match(/[OoIlS|]/g) || []).length;
+      if (letters > 2) return s;
+      let r = s.replace(/^R\$\s*/, '').replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5');
+      r = r.replace(/[;:'`]/g, ',');                 // vírgula lida como ; : ' `
+      r = r.replace(/\s*([.,])\s*/g, '$1');           // "1.300 , 00" -> "1.300,00"
+      if (/^-?\d{1,3}( \d{3})+(,\d{1,2})?$/.test(r)) r = r.replace(/ /g, '.');
+      r = r.replace(/\s+/g, '');
+      // "1.300.00" (vírgula lida como ponto) -> "1.300,00"
+      if (/^-?\d{1,3}(\.\d{3})+\.\d{2}$/.test(r)) r = r.replace(/\.(\d{2})$/, ',$1');
+      // "1300.00" sozinho com 2 casas -> padrão BR "1300,00"
+      else if (/^-?\d+\.\d{2}$/.test(r) && !/^-?\d{1,3}\.\d{3}$/.test(r)) r = r.replace('.', ',');
+      // "1,300,00" -> "1.300,00"
+      if (/^-?\d{1,3}(,\d{3})+,\d{2}$/.test(r)) r = r.replace(/,(?=\d{3}(,|$))/g, '.');
+      return r;
+    }
+
+    // Junta pedaços de um mesmo número que o OCR separou (ex.: "1.300" "," "00" ou "1.300," "00")
+    function mergeNumberFragments(ws) {
+      const out = [];
+      ws.forEach(w => {
+        const prev = out[out.length - 1];
+        if (prev) {
+          const gap = w.x0 - prev.x1;
+          const a = prev.text, b = w.text;
+          const prevNum = /^(R\$)?-?[\d.,;]+$/.test(a) && /\d/.test(a);
+          const curFrag = /^[.,;]?\d{1,3}$|^[.,;]$|^[.,;]\d+$/.test(b);
+          const joinable = (/[.,;]$/.test(a) && /^\d/.test(b)) || /^[.,;]/.test(b) || (prevNum && /^[.,;]$/.test(b));
+          if (prevNum && curFrag && joinable && gap < prev.h * 1.5) {
+            prev.text = a + b;
+            prev.x1 = w.x1;
+            prev.conf = Math.min(prev.conf, w.conf);
+            return;
+          }
+        }
+        out.push(Object.assign({}, w));
+      });
+      return out;
+    }
+
+    // Reconstrói a tabela: separa colunas pelos espaços largos entre palavras e alinha pela linha com mais colunas
+    function ocrToTsv(lines, lowConfOut) {
+      const cellLines = lines.map(ws0 => {
+        ws0.sort((a, b) => a.x0 - b.x0);
+        const ws = mergeNumberFragments(ws0);
+        const hs = ws.map(w => w.h).sort((a, b) => a - b);
+        const hMed = hs[hs.length >> 1] || 10;
+        const cells = [];
+        let cur = null;
+        ws.forEach(w => {
+          if (cur && w.x0 - cur.x1 < hMed * 0.9) { cur.text += ' ' + w.text; cur.x1 = w.x1; cur.conf = Math.min(cur.conf, w.conf); }
+          else { cur = { text: w.text, x0: w.x0, x1: w.x1, conf: w.conf }; cells.push(cur); }
+        });
+        return cells;
+      });
+      let anchor = cellLines[0] || [];
+      cellLines.forEach(cl => { if (cl.length > anchor.length) anchor = cl; });
+      const cols = anchor.map(c => ({ x0: c.x0, x1: c.x1 }));
+      const nCols = Math.max(1, cols.length);
+      return cellLines.map(cl => {
+        const out = new Array(nCols).fill('');
+        cl.forEach(c => {
+          let best = 0, bestScore = -Infinity;
+          cols.forEach((k, i) => {
+            const overlap = Math.min(c.x1, k.x1) - Math.max(c.x0, k.x0);
+            const dist = Math.abs((c.x0 + c.x1) / 2 - (k.x0 + k.x1) / 2);
+            const score = overlap > 0 ? 1e6 + overlap : -dist;
+            if (score > bestScore) { bestScore = score; best = i; }
+          });
+          const t = fixNumericCell(c.text);
+          if (lowConfOut && /\d/.test(t) && c.conf < 75) lowConfOut.add(t);
+          out[best] = out[best] ? out[best] + ' ' + t : t;
+        });
+        return out.join('\t');
+      }).join('\n');
+    }
+
+    // ========== Revisão do OCR: linhas desenhadas sobre o print + tabela editável ao lado ==========
+    // Modo 'ocr': a tabela é montada a partir das palavras lidas e das linhas/colunas desenhadas na imagem.
+    // Modo 'edit': a tabela é editada livremente (botão "Editar dados").
+    const gridTable = document.getElementById('gridTable');
+    const gridWrap = document.getElementById('gridWrap');
+    const gridHeaderChk = document.getElementById('gridHeaderChk');
+    const gridUndoBtn = document.getElementById('gridUndo');
+    const ocrTitle = document.getElementById('ocrTitle');
+    const ocrImgWrap = document.getElementById('ocrImgWrap');
+    const ocrHint = document.getElementById('ocrHint');
+    const imgStage = document.getElementById('imgStage');
+    const imgSvg = document.getElementById('imgSvg');
+    const imgGutterL = document.getElementById('imgGutterL');
+    const imgGutterT = document.getElementById('imgGutterT');
+    const pageTabs = document.getElementById('pageTabs');
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const GUT_L = 40, GUT_T = 22;
+
+    let grid = [];            // textos exibidos na tabela
+    let gridMeta = [];        // modo ocr: origem de cada linha da tabela
+    let gridUndo = [];
+    let modalMode = 'ocr';
+    let ocrPages = [];        // { url, W, H, words, hLines, vLines, exRows: [y], exCols: [x] }
+    let curPage = 0;
+    let ocrOverrides = new Map(); // correções digitadas na tabela (chave = palavras da célula)
+    let manualRows = [];      // linhas digitadas à mão: { page, y, cells }
+    let imgTool = 'move';
+    let imgZoom = 1;
+    let wordSeq = 0;
+
+    // ---------- utilidades da tabela ----------
+    function gridCols() { return Math.max(1, ...grid.map(r => r.length)); }
+    function gridNormalize() { const n = gridCols(); grid.forEach(r => { while (r.length < n) r.push(''); }); }
+    function gridHasData() { return grid.some(r => r.some(c => String(c).trim())); }
+    function gridFromText(t) {
+      return t.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => l.split('\t').map(c => c.trim()));
+    }
+
+    // ---------- detecção automática das linhas e colunas ----------
+    function median(arr) { const a = arr.slice().sort((x, y) => x - y); return a[a.length >> 1] || 0; }
+
+    function detectRowLines(lines, H) {
+      const spans = lines.map(ws => ({ y0: Math.min(...ws.map(w => w.y0)), y1: Math.max(...ws.map(w => w.y1)) }))
+        .sort((a, b) => a.y0 - b.y0);
+      if (!spans.length) return [0, H];
+      const ys = [Math.max(0, spans[0].y0 - 2)];
+      for (let i = 1; i < spans.length; i++) ys.push((spans[i - 1].y1 + spans[i].y0) / 2);
+      ys.push(Math.min(H, spans[spans.length - 1].y1 + 2));
+      return ys;
+    }
+
+    // Coluna = faixa vertical sem nenhuma palavra em (quase) todas as linhas
+    function detectColLines(allLines, W) {
+      // usa só as linhas com números (dados): títulos, cabeçalhos e rodapés largos atrapalham achar as colunas
+      const dataLines = allLines.filter(ws => ws.some(w => /\d[.,]\d/.test(w.text) && parseNumber(w.text) !== null));
+      const lines = dataLines.length >= 2 ? dataLines : allLines;
+      const words = lines.flat();
+      if (!words.length) return [0, W];
+      const hMed = median(words.map(w => w.y1 - w.y0)) || 10;
+      const minX = Math.floor(Math.min(...words.map(w => w.x0)));
+      const maxX = Math.ceil(Math.max(...words.map(w => w.x1)));
+      const len = maxX - minX + 1;
+      const cover = new Int32Array(len);
+      lines.forEach(ws => {
+        const row = new Uint8Array(len);
+        ws.forEach(w => { for (let x = Math.max(0, Math.floor(w.x0) - minX); x <= Math.min(len - 1, Math.ceil(w.x1) - minX); x++) row[x] = 1; });
+        for (let x = 0; x < len; x++) cover[x] += row[x];
+      });
+      const tol = Math.floor(lines.length * 0.04);
+      const allW = allLines.flat();
+      const xs = [Math.max(0, Math.min(minX, ...allW.map(w => w.x0)) - 2)];
+      let i = 0;
+      while (i < len) {
+        if (cover[i] <= tol) {
+          let j = i;
+          while (j < len && cover[j] <= tol) j++;
+          if (j - i >= hMed * 0.6 && i > 0 && j < len) xs.push(minX + (i + j) / 2);
+          i = j;
+        } else i++;
+      }
+      xs.push(Math.min(W, Math.max(maxX, ...allW.map(w => w.x1)) + 2));
+      return xs;
+    }
+
+    // ---------- montagem da tabela a partir das linhas da imagem ----------
+    function cellText(ws) {
+      if (!ws.length) return '';
+      const sorted = ws.slice().sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+      const lines = [];
+      sorted.forEach(w => {
+        const cy = (w.y0 + w.y1) / 2;
+        const ln = lines.find(l => Math.abs(l.cy - cy) < (w.y1 - w.y0) * 0.6);
+        if (ln) ln.ws.push(w); else lines.push({ cy, ws: [w] });
+      });
+      return lines.map(l => {
+        l.ws.sort((a, b) => a.x0 - b.x0);
+        return mergeNumberFragments(l.ws.map(w => Object.assign({ h: w.y1 - w.y0 }, w))).map(w => w.text).join(' ');
+      }).map(fixNumericCell).join(' ').trim();
+    }
+
+    function inRange(v, arr) { return arr.some(x => x === v); }
+
+    function pageBands(pg) {
+      const ys = pg.hLines.slice().sort((a, b) => a - b);
+      const out = [];
+      for (let b = 0; b < ys.length - 1; b++) out.push({ y0: ys[b], y1: ys[b + 1], ex: pg.exRows.some(y => y > ys[b] && y <= ys[b + 1]) });
+      return out;
+    }
+    function pageCols(pg) {
+      const xs = pg.vLines.slice().sort((a, b) => a - b);
+      const out = [];
+      for (let k = 0; k < xs.length - 1; k++) out.push({ x0: xs[k], x1: xs[k + 1], ex: pg.exCols.some(x => x > xs[k] && x <= xs[k + 1]) });
+      return out;
+    }
+
+    function buildGridFromPages() {
+      const rows = [], meta = [];
+      ocrLowConf = new Set();
+      ocrPages.forEach((pg, p) => {
+        const bands = pageBands(pg), cols = pageCols(pg).filter(c => !c.ex);
+        const items = [];
+        bands.forEach(band => {
+          if (band.ex) return;
+          const cw = cols.map(() => []);
+          pg.words.forEach(w => {
+            const cy = (w.y0 + w.y1) / 2, cx = (w.x0 + w.x1) / 2;
+            if (cy < band.y0 || cy >= band.y1) return;
+            const k = cols.findIndex(c => cx >= c.x0 && cx < c.x1);
+            if (k >= 0) cw[k].push(w);
+          });
+          const rowSig = cw.flat().map(w => w.id).sort().join(',');
+          const keys = cw.map((ws, k) => ws.length ? 'W:' + ws.map(w => w.id).sort().join(',') : 'E:' + rowSig + ':' + k);
+          const hasWords = cw.some(ws => ws.length);
+          if (!hasWords && !keys.some(k => ocrOverrides.has(k))) return; // faixa vazia
+          const cells = cw.map((ws, k) => {
+            if (ocrOverrides.has(keys[k])) return ocrOverrides.get(keys[k]);
+            const t = cellText(ws);
+            if (/\d/.test(t) && ws.some(w => w.conf < 75)) ocrLowConf.add(t);
+            return t;
+          });
+          items.push({ y: (band.y0 + band.y1) / 2, cells, meta: { type: 'img', page: p, y0: band.y0, y1: band.y1, keys } });
+        });
+        manualRows.filter(m => m.page === p).forEach(m => items.push({ y: m.y, cells: m.cells.slice(), meta: { type: 'manual', ref: m } }));
+        items.sort((a, b) => a.y - b.y);
+        items.forEach(it => { rows.push(it.cells); meta.push(it.meta); });
+      });
+      if (gridHeaderChk.checked && rows.length > 1) {
+        const key = rows[0].join('\u0001').replace(/\s+/g, ' ').trim();
+        for (let r = rows.length - 1; r > 0; r--) {
+          if (meta[r].type === 'img' && meta[r].page !== meta[0].page && rows[r].join('\u0001').replace(/\s+/g, ' ').trim() === key) { rows.splice(r, 1); meta.splice(r, 1); }
+        }
+      }
+      grid = rows;
+      gridMeta = meta;
+      gridNormalize();
+    }
+
+    function refreshAll(focus) {
+      if (modalMode === 'ocr') { buildGridFromPages(); renderOverlay(); }
+      renderGrid(focus);
+      alignGrid();
+    }
+
+    // ---------- desfazer ----------
+    function snapshotState() {
+      if (modalMode === 'ocr') {
+        return JSON.stringify({
+          pages: ocrPages.map(p => ({ hLines: p.hLines, vLines: p.vLines, exRows: p.exRows, exCols: p.exCols })),
+          ov: [...ocrOverrides.entries()],
+          mr: manualRows,
+          hd: gridHeaderChk.checked
+        });
+      }
+      return JSON.stringify({ grid });
+    }
+    function gridSnapshot() {
+      gridUndo.push(snapshotState());
+      if (gridUndo.length > 80) gridUndo.shift();
+      gridUndoBtn.disabled = false;
+    }
+    gridUndoBtn.addEventListener('click', () => {
+      if (!gridUndo.length) return;
+      const st = JSON.parse(gridUndo.pop());
+      if (st.pages) {
+        st.pages.forEach((s, i) => { if (ocrPages[i]) Object.assign(ocrPages[i], s); });
+        ocrOverrides = new Map(st.ov);
+        manualRows = st.mr;
+        if (typeof st.hd === 'boolean') gridHeaderChk.checked = st.hd;
+      } else grid = st.grid;
+      gridUndoBtn.disabled = !gridUndo.length;
+      refreshAll();
+    });
+
+    // ---------- operações da tabela (mesmos botões nos dois modos) ----------
+    function opSetCell(r, c, t) {
+      grid[r][c] = t;
+      if (modalMode !== 'ocr') return;
+      const m = gridMeta[r];
+      if (!m) return;
+      if (m.type === 'img') ocrOverrides.set(m.keys[c], t);
+      else { while (m.ref.cells.length <= c) m.ref.cells.push(''); m.ref.cells[c] = t; }
+    }
+    function opDeleteRow(r) {
+      if (modalMode !== 'ocr') { grid.splice(r, 1); return; }
+      const m = gridMeta[r];
+      if (!m) return;
+      if (m.type === 'img') ocrPages[m.page].exRows.push((m.y0 + m.y1) / 2);
+      else manualRows = manualRows.filter(x => x !== m.ref);
+    }
+    function opInsertAfter(r) {
+      if (modalMode !== 'ocr') { grid.splice(r + 1, 0, new Array(gridCols()).fill('')); return r + 1; }
+      const m = gridMeta[r];
+      const page = m ? (m.type === 'img' ? m.page : m.ref.page) : Math.max(0, ocrPages.length - 1);
+      const y = m ? (m.type === 'img' ? m.y1 - 0.001 : m.ref.y + 0.0001) : 1e9;
+      manualRows.push({ page, y, cells: new Array(gridCols()).fill('') });
+      return r + 1;
+    }
+    function opAppendRow() {
+      if (modalMode !== 'ocr') { grid.push(new Array(gridCols()).fill('')); return grid.length - 1; }
+      const page = Math.max(0, ocrPages.length - 1);
+      manualRows.push({ page, y: 1e9 + manualRows.length, cells: new Array(gridCols()).fill('') });
+      return grid.length;
+    }
+    function opDeleteCol(c) {
+      if (modalMode !== 'ocr') { grid.forEach(row => row.splice(c, 1)); return; }
+      ocrPages.forEach(pg => {
+        const cols = pageCols(pg).filter(x => !x.ex);
+        if (cols[c]) pg.exCols.push((cols[c].x0 + cols[c].x1) / 2);
+      });
+      manualRows.forEach(m => m.cells.splice(c, 1));
+    }
+
+    // ---------- tabela (lado direito) ----------
+    function renderGrid(focus) {
+      if (!grid.length && modalMode !== 'ocr') grid = [['']];
+      gridNormalize();
+      const n = grid.length ? gridCols() : 0;
+      let html = '<thead><tr><th class="rn"></th>';
+      for (let c = 0; c < n; c++) {
+        html += '<th>' + colLetter(c) + (n > 1 ? ' <button type="button" class="gx" data-delcol="' + c + '" title="Excluir coluna">×</button>' : '') + '</th>';
+      }
+      html += '</tr></thead><tbody>';
+      const hdr = gridHeaderChk.checked;
+      grid.forEach((row, r) => {
+        const manual = modalMode === 'ocr' && gridMeta[r] && gridMeta[r].type === 'manual';
+        html += '<tr class="' + (hdr && r === 0 ? 'hdr' : '') + (manual ? ' manual' : '') + '"><td class="rn"><span>' + (hdr ? (r === 0 ? 'Cab.' : r) : r + 1) + '</span>' +
+          '<button type="button" class="gb" data-ins="' + r + '" title="Inserir linha abaixo">+</button>' +
+          '<button type="button" class="gb gx" data-del="' + r + '" title="Excluir linha">×</button></td>';
+        row.forEach((cell, c) => {
+          html += '<td contenteditable="true" spellcheck="false" data-r="' + r + '" data-c="' + c + '">' + escapeHtml(cell) + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      gridTable.innerHTML = html;
+      gridChanged();
+      if (focus) focusGridCell(focus[0], focus[1]);
+    }
+
+    function gridChanged() {
+      ocrApply.disabled = ocrBusy || !gridHasData();
+      clearTimeout(ocrWarnTimer);
+      ocrWarnTimer = setTimeout(updateOcrWarnings, 250);
+    }
+
+    function gridCell(r, c) { return gridTable.querySelector('td[data-r="' + r + '"][data-c="' + c + '"]'); }
+
+    function focusGridCell(r, c, selectAll) {
+      const td = gridCell(r, c);
+      if (!td) return;
+      td.focus();
+      const range = document.createRange();
+      range.selectNodeContents(td);
+      if (!selectAll) range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      highlightImgRow(r);
+    }
+
+    gridTable.addEventListener('input', (e) => {
+      const td = e.target.closest('td[data-r]');
+      if (!td) return;
+      opSetCell(+td.dataset.r, +td.dataset.c, td.textContent);
+      gridChanged();
+    });
+    gridTable.addEventListener('focusin', (e) => {
+      const td = e.target.closest('td[data-r]');
+      if (td) highlightImgRow(+td.dataset.r);
+    });
+    // ao sair de uma célula com texto editado, um snapshot por edição
+    gridTable.addEventListener('focusout', () => {});
+
+    gridTable.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.ins != null) {
+        gridSnapshot();
+        const nr = opInsertAfter(+b.dataset.ins);
+        refreshAll([nr, 0]);
+      } else if (b.dataset.del != null) {
+        gridSnapshot();
+        opDeleteRow(+b.dataset.del);
+        refreshAll();
+      } else if (b.dataset.delcol != null) {
+        gridSnapshot();
+        opDeleteCol(+b.dataset.delcol);
+        refreshAll();
+      }
+    });
+
+    gridTable.addEventListener('keydown', (e) => {
+      const td = e.target.closest('td[data-r]');
+      if (!td) return;
+      const r = +td.dataset.r, c = +td.dataset.c;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.shiftKey) { focusGridCell(Math.max(0, r - 1), c, true); return; }
+        if (r === grid.length - 1) { gridSnapshot(); opAppendRow(); refreshAll(); }
+        focusGridCell(r + 1, c, true);
+      } else if (e.key === 'ArrowDown' && !e.shiftKey) {
+        e.preventDefault(); focusGridCell(Math.min(grid.length - 1, r + 1), c, true);
+      } else if (e.key === 'ArrowUp' && !e.shiftKey) {
+        e.preventDefault(); focusGridCell(Math.max(0, r - 1), c, true);
+      } else if (e.key === 'Delete' && e.ctrlKey) {
+        e.preventDefault(); gridSnapshot(); opDeleteRow(r); refreshAll([Math.max(0, Math.min(r, grid.length - 2)), c]);
+      } else if (e.key === 'Escape') {
+        e.stopPropagation(); td.blur();
+      }
+    });
+
+    // Colar dentro da tabela: se vier do Excel (várias células), espalha a partir da célula atual
+    gridTable.addEventListener('paste', (e) => {
+      const td = e.target.closest('td[data-r]');
+      if (!td) return;
+      if (getClipboardImage(e)) return; // print colado: tratado pelo colar geral (adiciona página)
+      e.preventDefault();
+      e.stopPropagation();
+      const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+      if (!text.includes('\t') && !text.replace(/\r?\n$/, '').includes('\n')) {
+        document.execCommand('insertText', false, text.replace(/\r?\n/g, ' '));
+        return;
+      }
+      gridSnapshot();
+      const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+      const r0 = +td.dataset.r, c0 = +td.dataset.c;
+      rows.forEach((vals, i) => {
+        if (r0 + i >= grid.length) { opAppendRow(); if (modalMode === 'ocr') buildGridFromPages(); else gridNormalize(); }
+        vals.forEach((v, j) => { if (modalMode !== 'ocr' || c0 + j < gridCols()) { while (grid[r0 + i].length <= c0 + j) grid[r0 + i].push(''); opSetCell(r0 + i, c0 + j, v.trim()); } });
+      });
+      refreshAll([r0, c0]);
+    });
+
+    document.getElementById('gridAddRow').addEventListener('click', () => {
+      gridSnapshot();
+      opAppendRow();
+      refreshAll([grid.length, 0]);
+      focusGridCell(grid.length - 1, 0);
+    });
+    document.getElementById('gridAddCol').addEventListener('click', () => {
+      gridSnapshot();
+      grid.forEach(r => r.push(''));
+      renderGrid([0, gridCols() - 1]);
+    });
+    document.getElementById('gridClear').addEventListener('click', () => {
+      if (!gridHasData()) return;
+      gridSnapshot();
+      grid = [['']];
+      renderGrid([0, 0]);
+    });
+    gridHeaderChk.addEventListener('change', () => refreshAll());
+
+    // ---------- desenho das linhas sobre o print ----------
+    function stageSize() {
+      const pg = ocrPages[curPage];
+      if (!pg) return { w: 0, h: 0, k: 1 };
+      // página inteira visível (sem rolar); o zoom (+/−) aumenta a partir daí
+      const availW = Math.max(200, ocrImgWrap.clientWidth - GUT_L - 24);
+      const body = document.querySelector('.ocr-body');
+      const tools = document.querySelector('.img-tools');
+      const availH = Math.max(200, (body ? body.clientHeight : 600) - (tools ? tools.offsetHeight : 40) - GUT_T - 16);
+      const fit = Math.min(availW, availH * pg.W / pg.H);
+      const w = Math.round(Math.min(fit, pg.W * 2) * imgZoom);
+      return { w, h: Math.round(w * pg.H / pg.W), k: w / pg.W };
+    }
+
+    function renderOverlay() {
+      const pg = ocrPages[curPage];
+      pageTabs.innerHTML = '';
+      document.getElementById('repeatLayout').style.display = ocrPages.length > 1 ? '' : 'none';
+      if (ocrPages.length > 1) {
+        const go = (i) => { curPage = Math.max(0, Math.min(ocrPages.length - 1, i)); renderOverlay(); alignGrid(); };
+        const mk = (txt, title, i, dis) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'btn-download'; b.textContent = txt; b.title = title; b.disabled = dis;
+          b.addEventListener('click', () => go(i));
+          pageTabs.appendChild(b);
+        };
+        mk('⏮', 'Primeira página', 0, curPage === 0);
+        mk('◀', 'Página anterior', curPage - 1, curPage === 0);
+        const lbl = document.createElement('span');
+        lbl.className = 'pg-label';
+        lbl.textContent = 'Página ' + (curPage + 1) + ' de ' + ocrPages.length;
+        pageTabs.appendChild(lbl);
+        mk('▶', 'Próxima página', curPage + 1, curPage === ocrPages.length - 1);
+        mk('⏭', 'Última página', ocrPages.length - 1, curPage === ocrPages.length - 1);
+      }
+      if (!pg) { imgSvg.innerHTML = ''; imgGutterL.innerHTML = ''; imgGutterT.innerHTML = ''; return; }
+      if (ocrImg.getAttribute('src') !== pg.url) ocrImg.src = pg.url;
+      const { w, h, k } = stageSize();
+      ocrImg.style.width = w + 'px';
+      ocrImg.style.height = h + 'px';
+      imgStage.style.width = (w + GUT_L) + 'px';
+      imgStage.style.height = (h + GUT_T) + 'px';
+      imgSvg.setAttribute('width', w);
+      imgSvg.setAttribute('height', h);
+      imgSvg.setAttribute('viewBox', '0 0 ' + pg.W + ' ' + pg.H);
+
+      const bands = pageBands(pg), cols = pageCols(pg);
+      const firstRowMeta = gridMeta[0];
+      let s = '<rect class="bg" x="0" y="0" width="' + pg.W + '" height="' + pg.H + '" fill="transparent"/>';
+      cols.forEach(c => { if (c.ex) s += '<rect class="ex" x="' + c.x0 + '" y="0" width="' + (c.x1 - c.x0) + '" height="' + pg.H + '"/>'; });
+      bands.forEach(b => {
+        if (b.ex) s += '<rect class="ex" x="' + (pg.vLines.length >= 2 ? Math.min(...pg.vLines) : 0) + '" y="' + b.y0 + '" width="' + (pg.vLines.length >= 2 ? Math.max(...pg.vLines) - Math.min(...pg.vLines) : pg.W) + '" height="' + (b.y1 - b.y0) + '"/>';
+        else if (gridHeaderChk.checked && firstRowMeta && firstRowMeta.type === 'img' && firstRowMeta.page === curPage && firstRowMeta.y0 === b.y0)
+          s += '<rect class="hd" x="' + (pg.vLines.length >= 2 ? Math.min(...pg.vLines) : 0) + '" y="' + b.y0 + '" width="' + (pg.vLines.length >= 2 ? Math.max(...pg.vLines) - Math.min(...pg.vLines) : pg.W) + '" height="' + (b.y1 - b.y0) + '"/>';
+      });
+      s += '<rect id="rowHi" class="hi" x="0" y="0" width="0" height="0"/>';
+      s += '<rect id="areaRect" class="area" x="0" y="0" width="0" height="0"/>';
+      const sw = 1 / k; // 1px na tela
+      // as linhas ficam só dentro da área (como uma caixa), em vez de cruzar a página toda
+      const hs = pg.hLines.slice().sort((a, b) => a - b), vs = pg.vLines.slice().sort((a, b) => a - b);
+      const ax0 = vs.length >= 2 ? vs[0] : 0, ax1 = vs.length >= 2 ? vs[vs.length - 1] : pg.W;
+      const ay0 = hs.length >= 2 ? hs[0] : 0, ay1 = hs.length >= 2 ? hs[hs.length - 1] : pg.H;
+      pg.hLines.forEach((y, i) => {
+        s += '<line class="ln" x1="' + ax0 + '" x2="' + ax1 + '" y1="' + y + '" y2="' + y + '" stroke-width="1.5"/>' +
+             '<line class="hit" data-kind="h" data-i="' + i + '" x1="' + ax0 + '" x2="' + ax1 + '" y1="' + y + '" y2="' + y + '" stroke-width="' + (9 * sw) + '"/>';
+      });
+      pg.vLines.forEach((x, i) => {
+        s += '<line class="ln" y1="' + ay0 + '" y2="' + ay1 + '" x1="' + x + '" x2="' + x + '" stroke-width="1.5"/>' +
+             '<line class="hit v" data-kind="v" data-i="' + i + '" y1="' + ay0 + '" y2="' + ay1 + '" x1="' + x + '" x2="' + x + '" stroke-width="' + (9 * sw) + '"/>';
+      });
+      s += '<line id="ghost" class="ghost" x1="0" y1="0" x2="0" y2="0" stroke-width="1.5"/>';
+      imgSvg.innerHTML = s;
+
+      // botões de excluir/incluir linha (esquerda) e coluna (topo)
+      imgGutterL.innerHTML = '';
+      let n = 0;
+      bands.forEach((b, bi) => {
+        const hasWords = pg.words.some(wd => { const cy = (wd.y0 + wd.y1) / 2; return cy >= b.y0 && cy < b.y1; });
+        if (!hasWords && !b.ex) return;
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'gut' + (b.ex ? ' off' : '');
+        el.style.top = (GUT_T + ((b.y0 + b.y1) / 2) * k - 8) + 'px';
+        el.textContent = b.ex ? '↺' : '×';
+        el.title = b.ex ? 'Incluir esta linha de volta' : 'Excluir esta linha';
+        el.addEventListener('click', () => toggleBand(bi));
+        imgGutterL.appendChild(el);
+        n++;
+      });
+      imgGutterT.innerHTML = '';
+      cols.forEach((c, ci) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'gut' + (c.ex ? ' off' : '');
+        el.style.left = (GUT_L + ((c.x0 + c.x1) / 2) * k - 8) + 'px';
+        el.style.top = Math.max(2, GUT_T + ay0 * k - 19) + 'px';
+        el.textContent = c.ex ? '↺' : '×';
+        el.title = c.ex ? 'Incluir esta coluna de volta' : 'Excluir esta coluna';
+        el.addEventListener('click', () => toggleCol(ci));
+        imgGutterT.appendChild(el);
+      });
+      // barrinha da tabela (como no extrator): + coluna, + linha, excluir
+      const bar = document.getElementById('areaBar');
+      if (hs.length >= 2 && vs.length >= 2) {
+        bar.style.display = 'flex';
+        bar.style.left = (GUT_L + ax0 * k) + 'px';
+        bar.style.top = (GUT_T + ay1 * k + 4) + 'px';
+        bar.querySelectorAll('[data-areatool]').forEach(b => b.classList.toggle('on', imgTool === b.dataset.areatool));
+      } else bar.style.display = 'none';
+    }
+
+    document.querySelectorAll('[data-areatool]').forEach(b => b.addEventListener('click', () => {
+      setImgTool(imgTool === b.dataset.areatool ? 'move' : b.dataset.areatool);
+      renderOverlay();
+    }));
+    document.getElementById('areaDel').addEventListener('click', () => {
+      const pg = ocrPages[curPage];
+      if (!pg) return;
+      gridSnapshot();
+      pg.hLines = []; pg.vLines = []; pg.exRows = []; pg.exCols = [];
+      manualRows = manualRows.filter(m => m.page !== curPage);
+      setImgTool('area');
+      refreshAll();
+    });
+
+    // Tabela da direita começa na mesma altura em que a tabela começa na página
+    function alignGrid() {
+      gridWrap.style.marginTop = '0px';
+      if (modalMode !== 'ocr') return;
+      const pg = ocrPages[curPage];
+      if (!pg || pg.hLines.length < 2) return;
+      const r = gridMeta.findIndex(m => m && m.type === 'img' && m.page === curPage);
+      if (r < 0) return;
+      const tr = gridTable.querySelector('td[data-r="' + r + '"]');
+      if (!tr) return;
+      const { k } = stageSize();
+      const y0 = Math.min(...pg.hLines);
+      const targetTop = imgStage.getBoundingClientRect().top + GUT_T + y0 * k;
+      const rowTop = tr.getBoundingClientRect().top;
+      gridWrap.style.marginTop = Math.max(0, Math.round(targetTop - rowTop)) + 'px';
+    }
+
+    function toggleBand(bi) {
+      const pg = ocrPages[curPage];
+      const b = pageBands(pg)[bi];
+      gridSnapshot();
+      if (b.ex) pg.exRows = pg.exRows.filter(y => !(y > b.y0 && y <= b.y1));
+      else pg.exRows.push((b.y0 + b.y1) / 2);
+      refreshAll();
+    }
+    function toggleCol(ci) {
+      const pg = ocrPages[curPage];
+      const c = pageCols(pg)[ci];
+      gridSnapshot();
+      if (c.ex) pg.exCols = pg.exCols.filter(x => !(x > c.x0 && x <= c.x1));
+      else pg.exCols.push((c.x0 + c.x1) / 2);
+      refreshAll();
+    }
+
+    function highlightImgRow(r) {
+      const hi = document.getElementById('rowHi');
+      const m = gridMeta[r];
+      if (!hi || modalMode !== 'ocr' || !m || m.type !== 'img') { if (hi) hi.setAttribute('width', 0); return; }
+      if (m.page !== curPage) { curPage = m.page; renderOverlay(); return highlightImgRow(r); }
+      const pg = ocrPages[curPage];
+      hi.setAttribute('x', 0); hi.setAttribute('y', m.y0);
+      hi.setAttribute('width', pg.W); hi.setAttribute('height', m.y1 - m.y0);
+      const { k } = stageSize();
+      // rolagem única: leva a faixa do print para a área visível
+      const body = document.querySelector('.ocr-body');
+      const rowTop = imgStage.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop + GUT_T + m.y0 * k;
+      if (rowTop < body.scrollTop + 40 || rowTop > body.scrollTop + body.clientHeight - 30)
+        body.scrollTop = rowTop - body.clientHeight / 3;
+    }
+
+    function svgPoint(evt) {
+      const pt = imgSvg.createSVGPoint();
+      pt.x = evt.clientX; pt.y = evt.clientY;
+      return pt.matrixTransform(imgSvg.getScreenCTM().inverse());
+    }
+
+    let drag = null;
+    imgSvg.addEventListener('pointerdown', (e) => {
+      const pg = ocrPages[curPage];
+      if (!pg || e.button !== 0) return;
+      const t = e.target.closest('line.hit');
+      if (t && imgTool === 'move') {
+        gridSnapshot();
+        drag = { kind: t.dataset.kind, i: +t.dataset.i, moved: false };
+        imgSvg.setPointerCapture(e.pointerId);
+        e.preventDefault();
+        return;
+      }
+      if (imgTool === 'area') {
+        const p = svgPoint(e);
+        areaDrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+        imgSvg.setPointerCapture(e.pointerId);
+        e.preventDefault();
+        return;
+      }
+      if (imgTool === 'h' || imgTool === 'v') {
+        const p = svgPoint(e);
+        gridSnapshot();
+        if (pg.hLines.length < 2) pg.hLines = [0, pg.H];
+        if (pg.vLines.length < 2) pg.vLines = [0, pg.W];
+        if (imgTool === 'h') { pg.hLines.push(p.y); pg.hLines.sort((a, b) => a - b); }
+        else { pg.vLines.push(p.x); pg.vLines.sort((a, b) => a - b); }
+        refreshAll();
+        e.preventDefault();
+      }
+    });
+    imgSvg.addEventListener('pointermove', (e) => {
+      const pg = ocrPages[curPage];
+      if (!pg) return;
+      const p = svgPoint(e);
+      if (areaDrag) {
+        areaDrag.x1 = p.x; areaDrag.y1 = p.y;
+        const r = document.getElementById('areaRect');
+        if (r) {
+          r.setAttribute('x', Math.min(areaDrag.x0, areaDrag.x1)); r.setAttribute('y', Math.min(areaDrag.y0, areaDrag.y1));
+          r.setAttribute('width', Math.abs(areaDrag.x1 - areaDrag.x0)); r.setAttribute('height', Math.abs(areaDrag.y1 - areaDrag.y0));
+        }
+        return;
+      }
+      if (drag) {
+        const arr = drag.kind === 'h' ? pg.hLines : pg.vLines;
+        const lim = drag.kind === 'h' ? pg.H : pg.W;
+        arr[drag.i] = Math.max(0, Math.min(lim, drag.kind === 'h' ? p.y : p.x));
+        drag.moved = true;
+        const lines = imgSvg.querySelectorAll('line[data-kind="' + drag.kind + '"][data-i="' + drag.i + '"]');
+        const vis = lines[0] && lines[0].previousElementSibling;
+        [...lines, vis].forEach(l => {
+          if (!l) return;
+          if (drag.kind === 'h') { l.setAttribute('y1', arr[drag.i]); l.setAttribute('y2', arr[drag.i]); }
+          else { l.setAttribute('x1', arr[drag.i]); l.setAttribute('x2', arr[drag.i]); }
+        });
+        return;
+      }
+      const g = document.getElementById('ghost');
+      if (!g) return;
+      if (imgTool === 'h') { g.setAttribute('x1', 0); g.setAttribute('x2', pg.W); g.setAttribute('y1', p.y); g.setAttribute('y2', p.y); }
+      else if (imgTool === 'v') { g.setAttribute('y1', 0); g.setAttribute('y2', pg.H); g.setAttribute('x1', p.x); g.setAttribute('x2', p.x); }
+    });
+    imgSvg.addEventListener('pointerup', () => {
+      if (areaDrag) {
+        const a = areaDrag;
+        areaDrag = null;
+        applyArea(Math.min(a.x0, a.x1), Math.min(a.y0, a.y1), Math.max(a.x0, a.x1), Math.max(a.y0, a.y1));
+        return;
+      }
+      if (!drag) return;
+      const pg = ocrPages[curPage];
+      const moved = drag.moved;
+      drag = null;
+      if (!moved) { gridUndo.pop(); gridUndoBtn.disabled = !gridUndo.length; return; }
+      pg.hLines.sort((a, b) => a - b); pg.vLines.sort((a, b) => a - b);
+      refreshAll();
+    });
+    imgSvg.addEventListener('pointerleave', () => {
+      const g = document.getElementById('ghost');
+      if (g) { g.setAttribute('x2', 0); g.setAttribute('y2', 0); g.setAttribute('x1', 0); g.setAttribute('y1', 0); }
+    });
+    function deleteLineAt(e) {
+      const t = e.target.closest('line.hit');
+      if (!t) return false;
+      const pg = ocrPages[curPage];
+      const arr = t.dataset.kind === 'h' ? pg.hLines : pg.vLines;
+      if (arr.length <= 2) return true;
+      gridSnapshot();
+      arr.splice(+t.dataset.i, 1);
+      refreshAll();
+      return true;
+    }
+    imgSvg.addEventListener('dblclick', (e) => { if (deleteLineAt(e)) e.preventDefault(); });
+    imgSvg.addEventListener('contextmenu', (e) => { if (deleteLineAt(e)) e.preventDefault(); });
+
+    // Seleção de área (como no extrator): só o que está dentro do retângulo entra na tabela,
+    // com linhas e colunas detectadas automaticamente dentro dele.
+    let areaDrag = null;
+    function applyArea(x0, y0, x1, y1) {
+      const pg = ocrPages[curPage];
+      const r = document.getElementById('areaRect');
+      if (!pg || x1 - x0 < 8 || y1 - y0 < 8) { if (r) r.setAttribute('width', 0); return; }
+      const inside = pg.words.filter(w => { const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1; });
+      if (!inside.length) {
+        if (r) r.setAttribute('width', 0);
+        ocrStatus.textContent = 'Nenhum texto dentro da área selecionada.';
+        ocrStatus.className = 'status error';
+        return;
+      }
+      gridSnapshot();
+      const lines = wordsToLines(inside);
+      const hL = detectRowLines(lines, pg.H), vL = detectColLines(lines, pg.W);
+      hL[0] = y0; hL[hL.length - 1] = y1;
+      vL[0] = x0; vL[vL.length - 1] = x1;
+      pg.hLines = hL; pg.vLines = vL; pg.exRows = []; pg.exCols = [];
+      setImgTool('move');
+      buildGridFromPages();
+      if (gridMeta[0] && gridMeta[0].page === ocrPages.indexOf(pg)) {
+        // cabeçalho só se a 1ª linha da área não tiver valores
+        const first = grid[0] || [];
+        gridHeaderChk.checked = grid.length > 1 && !first.some(c => /\d[.,]\d{2}/.test(String(c)));
+      }
+      refreshAll();
+      ocrStatus.textContent = (hL.length - 1) + ' linha(s) × ' + (vL.length - 1) + ' coluna(s) selecionadas.';
+      ocrStatus.className = 'status ok';
+    }
+
+    function setImgTool(t) {
+      imgTool = t;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+      imgSvg.style.cursor = t === 'h' ? 'row-resize' : t === 'v' ? 'col-resize' : t === 'area' ? 'crosshair' : 'default';
+      imgSvg.classList.toggle('adding', t !== 'move');
+    }
+    document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setImgTool(b.dataset.tool)));
+    document.getElementById('zoomIn').addEventListener('click', () => { imgZoom = Math.min(4, imgZoom * 1.25); renderOverlay(); alignGrid(); });
+    document.getElementById('zoomOut').addEventListener('click', () => { imgZoom = Math.max(0.4, imgZoom / 1.25); renderOverlay(); alignGrid(); });
+    document.getElementById('redetect').addEventListener('click', () => {
+      const pg = ocrPages[curPage];
+      if (!pg) return;
+      gridSnapshot();
+      pg.hLines = pg.autoH.slice(); pg.vLines = pg.autoV.slice(); pg.exRows = []; pg.exCols = [];
+      refreshAll();
+    });
+    document.getElementById('repeatLayout').addEventListener('click', repeatLayoutOnAllPages);
+    window.addEventListener('resize', () => { if (ocrModal.style.display !== 'none' && modalMode === 'ocr') { renderOverlay(); alignGrid(); } });
+
+    // ---------- abrir / fechar ----------
+    function setModalMode(mode) {
+      modalMode = mode;
+      const isOcr = mode === 'ocr';
+      ocrTitle.textContent = isOcr ? 'Leitura do print / PDF' : 'Editar dados';
+      ocrModal.classList.toggle('edit-mode', !isOcr);
+      ocrImgWrap.parentElement.style.display = isOcr ? '' : 'none';
+      document.getElementById('gridAddCol').style.display = isOcr ? 'none' : '';
+      document.getElementById('gridClear').style.display = isOcr ? 'none' : '';
+      ocrApply.textContent = isOcr ? 'Usar estes dados' : 'Aplicar alterações';
+      ocrHint.textContent = isOcr
+        ? 'Cada seleção vira uma tabela ao lado (editável). Clique em "Usar estes dados" para levar tudo ao solver.'
+        : 'Clique numa célula para editar. Enter desce, + insere linha, × exclui, Ctrl+Del exclui a linha. Dá para colar células do Excel.';
+      if (!isOcr) { ocrStatus.textContent = ''; ocrProgress.style.display = 'none'; }
+    }
+
+    function openOcrModal() {
+      if (typeof clearCellSelection === 'function') clearCellSelection();
+      ocrModal.style.display = 'flex';
+    }
+    function closeOcrModal() { ocrModal.style.display = 'none'; }
+
+    document.getElementById('editDataBtn').addEventListener('click', () => {
+      if (!headers.length) return;
+      setModalMode('edit');
+      grid = [headers.slice()].concat(sheetData.map(row => headers.map(h => displayCell(row[h], h))));
+      gridMeta = [];
+      gridUndo = []; gridUndoBtn.disabled = true;
+      ocrLowConf = new Set(); ocrCutLines = [];
+      gridHeaderChk.checked = true;
+      openOcrModal();
+      renderGrid();
+    });
+
+    // ========== Leitura de PDF ==========
+    // PDF digital: texto e posição de cada palavra vêm direto do arquivo (sem OCR).
+    // PDF escaneado (página sem texto): a página é renderizada e passa pelo OCR.
+    let pdfjsLoading = null;
+    function loadPdfJs() {
+      if (window.pdfjsLib) return Promise.resolve();
+      if (!pdfjsLoading) {
+        const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+        pdfjsLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = base + 'pdf.min.js';
+          s.onload = async () => {
+            try {
+              const code = await (await fetch(base + 'pdf.worker.min.js')).text();
+              pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+            } catch (_) {
+              pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+            }
+            resolve();
+          };
+          s.onerror = () => { pdfjsLoading = null; reject(new Error('Não foi possível carregar o leitor de PDF. Verifique a internet.')); };
+          document.head.appendChild(s);
+        });
+      }
+      return pdfjsLoading;
+    }
+
+    function isPdfFile(file) {
+      return file && ((file.type || '') === 'application/pdf' || /\.pdf$/i.test(file.name || ''));
+    }
+
+    // Itens de texto do PDF -> palavras com caixa (coordenadas da página renderizada)
+    function pdfItemsToWords(items, viewport) {
+      const pieces = [];
+      items.forEach(it => {
+        if (!it.str || !it.str.trim()) return;
+        const tx = pdfjsLib.Util.transform(viewport.transform, it.transform);
+        const fh = Math.hypot(tx[2], tx[3]) || 10;
+        const x = tx[4], base = tx[5];
+        const w = (it.width || 0) * viewport.scale || fh * 0.5 * it.str.length;
+        const cw = w / it.str.length;
+        const re = /\S+/g;
+        let m;
+        while ((m = re.exec(it.str))) {
+          pieces.push({ text: m[0], x0: x + m.index * cw, x1: x + (m.index + m[0].length) * cw,
+            y0: base - fh * 0.85, y1: base + fh * 0.15, conf: 100 });
+        }
+      });
+      // junta pedaços colados (PDFs que escrevem letra por letra)
+      pieces.sort((a, b) => (Math.abs(a.y1 - b.y1) < (a.y1 - a.y0) * 0.5 ? a.x0 - b.x0 : a.y1 - b.y1));
+      const words = [];
+      pieces.forEach(p => {
+        const last = words[words.length - 1];
+        const h = p.y1 - p.y0;
+        if (last && Math.abs(last.y1 - p.y1) < h * 0.5 && p.x0 - last.x1 < h * 0.12 && p.x0 >= last.x0) {
+          last.text += p.text; last.x1 = Math.max(last.x1, p.x1);
+        } else words.push(Object.assign({}, p));
+      });
+      return words;
+    }
+
+    // agrupa palavras em linhas (mesma altura)
+    function wordsToLines(words) {
+      const sorted = words.slice().sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+      const lines = [];
+      sorted.forEach(w => {
+        const cy = (w.y0 + w.y1) / 2, h = w.y1 - w.y0;
+        const ln = lines.find(l => Math.abs(l.cy - cy) < h * 0.5);
+        if (ln) ln.ws.push(w); else lines.push({ cy, ws: [w] });
+      });
+      return lines.map(l => l.ws.sort((a, b) => a.x0 - b.x0));
+    }
+
+    function makePage(url, W, H, lines, extraWords, label, startEmpty) {
+      const hL = detectRowLines(lines, H), vL = detectColLines(lines, W);
+      // PDF: começa sem nada selecionado (você escolhe a área); print: já vem com as linhas detectadas
+      return { url, W, H, label, words: lines.flat().concat(extraWords || []), isPdf: !!startEmpty,
+        hLines: startEmpty ? [] : hL.slice(), vLines: startEmpty ? [] : vL.slice(), autoH: hL, autoV: vL, exRows: [], exCols: [] };
+    }
+
+    async function pdfToPages(file, onPage) {
+      await loadPdfJs();
+      let pdf;
+      try {
+        pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      } catch (err) {
+        if (err && err.name === 'PasswordException') throw new Error('PDF protegido por senha.');
+        throw err;
+      }
+      for (let n = 1; n <= pdf.numPages; n++) {
+        ocrStatus.textContent = 'Lendo PDF: página ' + n + ' de ' + pdf.numPages + '...';
+        ocrProgressBar.style.width = Math.round(5 + 95 * (n - 1) / pdf.numPages) + '%';
+        const page = await pdf.getPage(n);
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(3, Math.max(1.5, 1400 / vp1.width));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        const tc = await page.getTextContent();
+        const words = pdfItemsToWords(tc.items, viewport);
+        let pg;
+        if (words.length >= 3) {
+          words.forEach(w => { w.id = 'w' + (wordSeq++); });
+          pg = makePage(URL.createObjectURL(blob), canvas.width, canvas.height, wordsToLines(words), [], 'Pág. ' + n, true);
+        } else {
+          ocrStatus.textContent = 'Página ' + n + ' é imagem (escaneada): lendo com OCR...';
+          pg = await ocrBlobToPage(blob, 'Pág. ' + n);
+          pg.isPdf = true; pg.hLines = []; pg.vLines = [];
+        }
+        onPage(pg);
+      }
+    }
+
+    // Repete nas outras páginas as colunas e as exclusões de cabeçalho/rodapé da página atual
+    function repeatLayoutOnAllPages() {
+      const src = ocrPages[curPage];
+      if (!src || ocrPages.length < 2) return;
+      const hs = src.hLines.slice().sort((a, b) => a - b), vs = src.vLines.slice().sort((a, b) => a - b);
+      if (hs.length < 2 || vs.length < 2) {
+        ocrStatus.textContent = 'Selecione primeiro a área nesta página; depois clique em "Repetir nas outras páginas".';
+        ocrStatus.className = 'status error';
+        return;
+      }
+      gridSnapshot();
+      // a área é o que não está excluído no topo/rodapé desta página
+      const kept = pageBands(src).filter(b => !b.ex);
+      const top = kept.length ? kept[0].y0 : hs[0];
+      const bottom = kept.length ? kept[kept.length - 1].y1 : hs[hs.length - 1];
+      const x0 = vs[0], x1 = vs[vs.length - 1];
+      let done = 0;
+      ocrPages.forEach((pg, i) => {
+        if (i === curPage) return;
+        const kx = pg.W / src.W, ky = pg.H / src.H;
+        const Y0 = top * ky, Y1 = bottom * ky, X0 = x0 * kx, X1 = x1 * kx;
+        const inside = pg.words.filter(w => { const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; return cx >= X0 && cx <= X1 && cy >= Y0 && cy <= Y1; });
+        pg.vLines = vs.map(x => x * kx);
+        pg.exCols = src.exCols.map(x => x * kx);
+        pg.exRows = [];
+        if (!inside.length) { pg.hLines = []; return; }
+        const hL = detectRowLines(wordsToLines(inside), pg.H);
+        hL[0] = Y0; hL[hL.length - 1] = Y1;
+        pg.hLines = hL;
+        done++;
+      });
+      refreshAll();
+      ocrStatus.textContent = 'Repetido em ' + done + ' página(s): ' + grid.length + ' linha(s).';
+      ocrStatus.className = 'status ok';
+    }
+
+    async function ocrBlobToPage(f, label) {
+      const [worker, canvas] = await Promise.all([getOcrWorker(), preprocessImage(f)]);
+      let { data } = await worker.recognize(canvas);
+      let res = ocrLines(data, canvas.height);
+      if (isMostlyNumeric(res.lines)) {
+        ocrStatus.textContent = 'Relendo apenas números...';
+        ocrNumericPass = true;
+        await worker.setParameters({ tessedit_char_whitelist: '0123456789.,-' });
+        try {
+          ({ data } = await worker.recognize(canvas));
+          res = ocrLines(data, canvas.height);
+        } finally {
+          ocrNumericPass = false;
+          await worker.setParameters({ tessedit_char_whitelist: '' });
+        }
+      }
+      ocrCutLines.push(...res.cut);
+      // coordenadas da imagem original
+      const sc = canvas._scale || 1;
+      const toImg = ws => ws.map(w => ({ id: 'w' + (wordSeq++), text: w.text, conf: w.conf,
+        x0: w.x0 / sc, x1: w.x1 / sc, y0: w.y0 / sc, y1: w.y1 / sc }));
+      const lines = res.lines.map(toImg);
+      const cutWords = (res.cutWords || []).map(toImg).flat();
+      const W = canvas._w || canvas.width, H = canvas._h || canvas.height;
+      return makePage(URL.createObjectURL(f), W, H, lines, cutWords, label);
+    }
+
+    function addOcrPage(pg) {
+      if (!pg.label) pg.label = 'Print ' + (ocrPages.length + 1);
+      ocrPages.push(pg);
+      curPage = ocrPages.length - 1;
+      if (ocrPages.length === 1) {
+        buildGridFromPages();
+        const first = grid[0] || [];
+        gridHeaderChk.checked = grid.length > 1 && first.filter(c => parseNumber(c) !== null).length < first.length * 0.5;
+      }
+      if (pg.label.startsWith('Pág.')) {
+        curPage = 0; // PDF: fica na 1ª página enquanto carrega as outras
+        gridHeaderChk.checked = false;
+        setImgTool('area');
+      }
+      refreshAll();
+    }
+
+    // Prints e PDFs abrem no extrator da janela (rolagem contínua, seleção, guias...)
+    function handleImage(file, mode) {
+      const files = Array.isArray(file) ? file : [file];
+      const open = ocrModal.style.display !== 'none' && modalMode === 'ocr' && exDocPages.length > 0;
+      exOpenFiles(files, mode || (open ? 'append' : 'new'));
+    }
+
+    async function handleImageLegacy(file) {
+      if (ocrModal.style.display === 'none' || modalMode !== 'ocr') {
+        ocrPages = []; curPage = 0; manualRows = []; ocrOverrides = new Map();
+        grid = []; gridMeta = [];
+        gridUndo = []; gridUndoBtn.disabled = true;
+        ocrLowConf = new Set(); ocrCutLines = [];
+        ocrWarn.innerHTML = ''; gridTable.innerHTML = '';
+        imgZoom = 1;
+        setImgTool('move');
+      }
+      setModalMode('ocr');
+      openOcrModal();
+      if (!ocrPages.length && (file.type || '').startsWith('image/')) {
+        // mostra o print enquanto o OCR lê
+        ocrImg.src = URL.createObjectURL(file);
+        ocrImg.style.width = Math.min(ocrImgWrap.clientWidth - 64, 900) + 'px';
+        ocrImg.style.height = 'auto';
+        imgStage.style.height = '';
+        ocrImg.onload = () => { if (!ocrPages.length) imgStage.style.height = (ocrImg.offsetHeight + 22) + 'px'; };
+      }
+      ocrQueue.push(file);
+      if (ocrBusy) { ocrStatus.textContent = 'Print adicionado à fila...'; return; }
+      ocrBusy = true;
+      ocrApply.disabled = true;
+      try {
+        while (ocrQueue.length) {
+          const f = ocrQueue.shift();
+          ocrProgress.style.display = 'block';
+          ocrProgressBar.style.width = '5%';
+          ocrStatus.className = 'status';
+          ocrStatus.textContent = isPdfFile(f) ? 'Abrindo PDF...' : (window.Tesseract ? 'Preparando imagem...' : 'Carregando OCR (só na primeira vez)...');
+          ocrLogger = (m) => {
+            if (m.status === 'recognizing text') {
+              ocrProgressBar.style.width = Math.round(20 + m.progress * 80) + '%';
+              ocrStatus.textContent = (ocrNumericPass ? 'Relendo apenas números... ' : 'Lendo o print... ') + Math.round(m.progress * 100) + '%';
+            } else if (m.status && m.status.includes('load')) {
+              ocrProgressBar.style.width = Math.round(5 + (m.progress || 0) * 15) + '%';
+              ocrStatus.textContent = 'Carregando OCR em português (só na primeira vez)...';
+            }
+          };
+          if (isPdfFile(f)) {
+            await pdfToPages(f, (pg) => addOcrPage(pg));
+          } else {
+            addOcrPage(await ocrBlobToPage(f, null));
+          }
+        }
+        ocrProgressBar.style.width = '100%';
+        const isPdfDoc = ocrPages.some(p => p.isPdf);
+        if (isPdfDoc && !grid.length) {
+          ocrStatus.textContent = 'Arraste sobre a tabela que quer extrair.';
+          ocrStatus.className = 'status ok';
+        } else {
+          ocrStatus.textContent = grid.length ? grid.length + ' linha(s) lida(s).' : 'Nenhum texto reconhecido nesse print.';
+          ocrStatus.className = grid.length ? 'status ok' : 'status error';
+        }
+        updateOcrWarnings();
+      } catch (err) {
+        console.error(err);
+        ocrStatus.textContent = 'Erro no OCR: ' + err.message;
+        ocrStatus.className = 'status error';
+        ocrQueue = [];
+      } finally {
+        ocrBusy = false;
+        ocrLogger = null;
+        ocrApply.disabled = !gridHasData();
+        setTimeout(() => { ocrProgress.style.display = 'none'; }, 400);
+      }
+    }
+
+    const BR_MONEY = /^-?\d{1,3}(\.\d{3})*,\d{2}$|^-?\d+,\d{2}$/;
+
+    // [linha, coluna, texto] das células suspeitas (valor fora do padrão ou lido com baixa confiança)
+    function findSuspiciousCells() {
+      const start = gridHeaderChk.checked ? 1 : 0;
+      const n = grid.length ? gridCols() : 0;
+      const bad = [];
+      const seen = new Set();
+      for (let c = 0; c < n; c++) {
+        const cells = [];
+        for (let r = start; r < grid.length; r++) { const t = String(grid[r][c] || '').trim(); if (/\d/.test(t)) cells.push({ r, t }); }
+        const money = cells.filter(x => BR_MONEY.test(x.t)).length;
+        if (cells.length < 2 || money / cells.length < 0.6) continue;
+        cells.forEach(x => { if (!BR_MONEY.test(x.t)) { bad.push([x.r, c, x.t]); seen.add(x.r + ':' + c); } });
+      }
+      for (let r = start; r < grid.length; r++) {
+        grid[r].forEach((cell, c) => {
+          const t = String(cell).trim();
+          if (t && ocrLowConf.has(t) && !seen.has(r + ':' + c)) bad.push([r, c, t]);
+        });
+      }
+      return bad.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    }
+
+    function updateOcrWarnings() {
+      ocrWarn.innerHTML = '';
+      gridTable.querySelectorAll('td.suspect').forEach(td => td.classList.remove('suspect'));
+      const sus = findSuspiciousCells();
+      sus.forEach(([r, c]) => { const td = gridCell(r, c); if (td) td.classList.add('suspect'); });
+      if (sus.length) {
+        const lbl = document.createElement('span');
+        lbl.textContent = 'Confira ' + sus.length + ' célula(s) em amarelo:';
+        ocrWarn.appendChild(lbl);
+        const hdr = gridHeaderChk.checked;
+        sus.slice(0, 30).forEach(([r, c, t]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'line-chip';
+          b.title = 'Clique para ir até a célula';
+          b.textContent = colLetter(c) + (hdr ? r : r + 1) + ': ' + t;
+          b.addEventListener('click', () => focusGridCell(r, c, true));
+          ocrWarn.appendChild(b);
+        });
+      }
+      if (modalMode === 'ocr' && ocrCutLines.length) {
+        const m = document.createElement('span');
+        m.className = 'muted';
+        m.textContent = (sus.length ? ' | ' : '') + 'Linhas cortadas na borda do print ficaram fora (' +
+          ocrCutLines.map(t => '"' + t + '"').join(', ') + '). Para incluir, arraste a primeira/última linha azul.';
+        ocrWarn.appendChild(m);
+      }
+    }
+
+    let ocrWarnTimer = null;
+
+    ocrApply.addEventListener('click', () => {
+      if (modalMode === 'ocr') {
+        let rows = exUnifiedRows().filter(r => r.some(c => String(c).trim()));
+        if (!rows.length) return;
+        const hdr = exHeaderChk.checked;
+        if (hdr && rows.length > 1) {
+          // cabeçalho repetido (uma seleção por página) aparece uma vez só
+          const key = rows[0].map(c => String(c).trim()).join('\u0001');
+          rows = [rows[0]].concat(rows.slice(1).filter(r => r.map(c => String(c).trim()).join('\u0001') !== key));
+        }
+        const keepC = rows[0].map((_, c) => rows.some(r => String(r[c] || '').trim()));
+        rows = rows.map(r => r.filter((_, c) => keepC[c]));
+        const parsed = parsePastedText(rows.map(r => r.map(c => String(c).replace(/[\t\n]/g, ' ').trim()).join('\t')).join('\n'), '\t', hdr);
+        if (!parsed) return;
+        closeOcrModal();
+        applyLoadedData(parsed.headers, parsed.data, exDocPages.some(p => !p.isPrint) ? 'PDF' : 'Print (OCR)');
+        return;
+      }
+      let rows = grid.filter(r => r.some(c => String(c).trim()));
+      if (!rows.length) return;
+      // remove colunas totalmente vazias
+      const keepC = rows[0].map((_, c) => rows.some(r => String(r[c] || '').trim()));
+      rows = rows.map(r => r.filter((_, c) => keepC[c]));
+      const parsed = parsePastedText(rows.map(r => r.map(c => String(c).replace(/[\t\n]/g, ' ')).join('\t')).join('\n'), '\t', gridHeaderChk.checked);
+      if (!parsed) return;
+      closeOcrModal();
+      const src = modalMode !== 'ocr' ? 'Dados editados' : (ocrPages[0] && /^Pág\./.test(ocrPages[0].label) ? 'PDF' : 'Print (OCR)');
+      applyLoadedData(parsed.headers, parsed.data, src);
+    });
+
+    document.getElementById('ocrClose').addEventListener('click', closeOcrModal);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && ocrModal.style.display !== 'none' && !ocrBusy && !e.target.closest('#gridTable')) closeOcrModal();
+    });
+
+    // =====================================================================================
+    // ========== EXTRATOR NA JANELA (mesmas funções do extrator_pdf.html) ==================
+    // Páginas em rolagem contínua (PDF e prints), seleção arrastando, guias detectadas,
+    // Ctrl+clique = coluna, Alt+clique = linha, + | / + — / Aplicar / ✕, alças de tamanho,
+    // desfazer/refazer, zoom, gap de colunas, excluir print, e a tabela de cada seleção
+    // aparece ao lado, na mesma altura da seleção.
+    // =====================================================================================
+    const exCol = document.getElementById('exCol');
+    const exRight = document.getElementById('exRight');
+    const exViewer = document.getElementById('exViewer');
+    const exBlocks = document.getElementById('exBlocks');
+    const exHeaderChk = document.getElementById('exHeaderChk');
+    const exUndoBtn = document.getElementById('exUndo');
+    const exRedoBtn = document.getElementById('exRedo');
+
+    let exDocPages = [];      // provedores de página: { getViewport, render, getTextContent, isPrint, label }
+    let exPages = [];         // páginas desenhadas: { pageNum, canvas, wrapper, viewport, textItems }
+    let exSelections = [];
+    let exScale = 1.5;
+    let exNextId = 1;
+    let exHistory = [];
+    let exHistIdx = -1;
+    let exGuideMode = null;
+    let exActiveSel = null;
+    let exSelecting = false, exStartX = 0, exStartY = 0, exCurBox = null;
+    let exQueue = [], exBusy = false, exTotal = 0, exDone = 0;
+    let exPdfJsLoading = null;
+    let exScaleFixed = false; // escala definida na 1ª página (ajusta à largura do painel)
+    const EX_MAX_HISTORY = 100;
+
+    // ---------- leitura de arquivos ----------
+    function exLoadPdfJs() {
+      if (window.pdfjsLib) return Promise.resolve();
+      if (!exPdfJsLoading) {
+        const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+        exPdfJsLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = base + 'pdf.min.js';
+          s.onload = async () => {
+            try {
+              const code = await (await fetch(base + 'pdf.worker.min.js')).text();
+              pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+            } catch (_) { pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; }
+            resolve();
+          };
+          s.onerror = () => { exPdfJsLoading = null; reject(new Error('Não foi possível carregar o leitor de PDF. Verifique a internet.')); };
+          document.head.appendChild(s);
+        });
+      }
+      return exPdfJsLoading;
+    }
+
+    function exImagePage(img, items) {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      return {
+        isPrint: true,
+        getViewport: ({ scale }) => ({ scale, width: W * scale, height: H * scale, transform: [scale, 0, 0, scale, 0, 0] }),
+        render: ({ canvasContext, viewport }) => {
+          canvasContext.fillStyle = '#fff';
+          canvasContext.fillRect(0, 0, viewport.width, viewport.height);
+          canvasContext.drawImage(img, 0, 0, viewport.width, viewport.height);
+          return { promise: Promise.resolve() };
+        },
+        getTextContent: async () => ({ items })
+      };
+    }
+
+    function exLoadImg(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Imagem inválida'));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    // palavras do OCR (com posição) nos 3 formatos possíveis do Tesseract
+    const EX_OCR_OUTPUT = { text: true, blocks: true, tsv: true };
+    function exOcrWords(data) {
+      let lines = data.lines;
+      if (!lines || !lines.length) {
+        lines = [];
+        (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => lines.push(l))));
+      }
+      let out = lines.map(l => (l.words || []).filter(w => w.text && w.text.trim() && w.bbox)).filter(ws => ws.length);
+      if (!out.length && data.tsv) {
+        const map = new Map();
+        data.tsv.split('\n').forEach(row => {
+          const c = row.split('\t');
+          if (c.length < 12 || c[0] !== '5') return;
+          const text = c.slice(11).join(' ').trim();
+          if (!text) return;
+          const left = +c[6], top = +c[7], w = +c[8], h = +c[9];
+          const key = c[2] + '-' + c[3] + '-' + c[4];
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push({ text, confidence: +c[10], bbox: { x0: left, y0: top, x1: left + w, y1: top + h } });
+        });
+        out = [...map.values()];
+      }
+      return out;
+    }
+
+    async function exOcrToItems(file) {
+      const canvas = await preprocessImage(file);
+      const worker = await getOcrWorker();
+      let { data } = await worker.recognize(canvas, {}, EX_OCR_OUTPUT);
+      let lines = exOcrWords(data);
+      const numeric = lines.filter(ws => { const t = ws.map(w => w.text).join(''); return /^[R$\d.,;\-OoIlS|]+$/.test(t) && /\d/.test(t); }).length;
+      if (lines.length && numeric / lines.length >= 0.7) {
+        ocrNumericPass = true;
+        await worker.setParameters({ tessedit_char_whitelist: '0123456789.,-' });
+        try { ({ data } = await worker.recognize(canvas, {}, EX_OCR_OUTPUT)); lines = exOcrWords(data); }
+        finally { ocrNumericPass = false; await worker.setParameters({ tessedit_char_whitelist: '' }); }
+      }
+      const k = canvas._scale || 1;
+      const items = [];
+      lines.forEach(ws => {
+        ws.sort((a, b) => a.bbox.x0 - b.bbox.x0);
+        // uma palavra por item; só cola pedaços de um mesmo número ("1.300" ",00")
+        let prev = null;
+        ws.forEach(w => {
+          const b = { x0: w.bbox.x0 / k, x1: w.bbox.x1 / k, y0: w.bbox.y0 / k, y1: w.bbox.y1 / k };
+          const text = w.text.trim();
+          const hgt = b.y1 - b.y0;
+          if (prev && b.x0 - prev.x1 < hgt * 0.6 && /\d$|[.,]$/.test(prev.str) && /^[.,]\d|^\d/.test(text) && (/[.,]$/.test(prev.str) || /^[.,]/.test(text))) {
+            prev.str = fixNumericCell(prev.str + text); prev.x1 = b.x1;
+            return;
+          }
+          prev = { str: fixNumericCell(text), x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 };
+          items.push(prev);
+        });
+      });
+      return items.map(it => ({ str: it.str, transform: [1, 0, 0, 1, it.x0, it.y1], width: it.x1 - it.x0, height: it.y1 - it.y0 }));
+    }
+
+    // fila: vários prints/PDFs, um por vez, na ordem. mode 'new' começa do zero; 'append' adiciona páginas no fim
+    function exOpenFiles(files, mode) {
+      files.forEach((f, i) => { exQueue.push({ file: f, mode: (mode === 'new' && i === 0) ? 'new' : 'append' }); exTotal++; });
+      setModalMode('ocr');
+      openOcrModal();
+      if (!exBusy) exPump();
+      else exStatus('Na fila: ' + (exTotal - exDone - 1) + ' arquivo(s)...');
+    }
+
+    function exStatus(msg, cls) { ocrStatus.textContent = msg; ocrStatus.className = 'status' + (cls ? ' ' + cls : ''); }
+
+    function exResetAll() {
+      exDocPages = []; exPages = []; exSelections = []; exHistory = []; exHistIdx = -1; exNextId = 1;
+      exGuideMode = null; exActiveSel = null; exScaleFixed = false;
+      exViewer.innerHTML = ''; exBlocks.innerHTML = '';
+      exUpdateUndoRedo(); exRenderBlocks();
+    }
+
+    async function exPump() {
+      exBusy = true;
+      ocrApply.disabled = true;
+      try {
+        while (exQueue.length) {
+          const job = exQueue.shift();
+          if (job.mode === 'new') exResetAll();
+          const tag = exTotal > 1 ? ' ' + (exDone + 1) + ' de ' + exTotal : '';
+          const f = job.file;
+          ocrProgress.style.display = 'block';
+          ocrProgressBar.style.width = '5%';
+          try {
+            if (isPdfFile(f)) {
+              exStatus('Abrindo PDF' + tag + '...');
+              await exLoadPdfJs();
+              let pdf;
+              try { pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; }
+              catch (err) { if (err && err.name === 'PasswordException') throw new Error('PDF protegido por senha.'); throw err; }
+              for (let n = 1; n <= pdf.numPages; n++) {
+                ocrProgressBar.style.width = Math.round(5 + 95 * n / pdf.numPages) + '%';
+                exStatus('Abrindo PDF' + tag + ': página ' + n + ' de ' + pdf.numPages + '...');
+                const page = await pdf.getPage(n);
+                page.label = (f.name || 'PDF') + ' • pág. ' + n;
+                exDocPages.push(page);
+                await exRenderPage(exDocPages.length);
+              }
+            } else {
+              exStatus(window.Tesseract ? 'Lendo print' + tag + '...' : 'Carregando OCR (só na primeira vez)...');
+              ocrLogger = (m) => {
+                if (m.status === 'recognizing text') {
+                  ocrProgressBar.style.width = Math.round(20 + m.progress * 80) + '%';
+                  exStatus((ocrNumericPass ? 'Relendo números' : 'Lendo print') + tag + '... ' + Math.round(m.progress * 100) + '%');
+                }
+              };
+              const img = await exLoadImg(f);
+              const items = await exOcrToItems(f);
+              const pg = exImagePage(img, items);
+              pg.label = 'print';
+              exDocPages.push(pg);
+              await exRenderPage(exDocPages.length);
+              if (!items.length) exStatus('O OCR não encontrou texto nesse print.', 'error');
+            }
+            if (exHistIdx < 0) exSaveHistory();
+          } catch (err) {
+            console.error(err);
+            exStatus('Erro ao ler ' + (f.name || 'arquivo') + ': ' + err.message, 'error');
+          } finally {
+            ocrLogger = null;
+            exDone++;
+          }
+        }
+        if (!/^Erro|não encontrou/.test(ocrStatus.textContent))
+          exStatus(exDocPages.length + ' página(s). Arraste sobre a tabela para selecionar • Ctrl+clique = coluna • Alt+clique = linha', 'ok');
+      } finally {
+        exBusy = false; exTotal = 0; exDone = 0;
+        setTimeout(() => { ocrProgress.style.display = 'none'; }, 400);
+        exRefreshApply();
+      }
+    }
+
+    // ---------- desenho das páginas (rolagem contínua) ----------
+    async function exRenderAllPages() {
+      exViewer.innerHTML = '';
+      exPages = [];
+      for (let i = 1; i <= exDocPages.length; i++) await exRenderPage(i);
+    }
+
+    async function exRenderPage(i) {
+      const page = exDocPages[i - 1];
+      if (!exScaleFixed) {
+        // primeira página: escala para caber na largura do painel
+        const vp1 = page.getViewport({ scale: 1 });
+        const avail = Math.max(300, exViewer.clientWidth - 24);
+        exScale = Math.max(0.5, Math.min(3, Math.round(avail / vp1.width * 100) / 100));
+        exScaleFixed = true;
+        exUpdateZoomLabel();
+      }
+      const viewport = page.getViewport({ scale: exScale });
+      const wrapper = document.createElement('div');
+      wrapper.className = 'ex-page';
+      wrapper.dataset.page = i;
+      wrapper.style.width = viewport.width + 'px';
+      wrapper.style.height = viewport.height + 'px';
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      const tc = await page.getTextContent();
+      const textItems = [];
+      for (const item of tc.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const tx = exTransform(viewport.transform, item.transform);
+        const x = tx[4], y = tx[5];
+        const w = (item.width || 5) * viewport.scale;
+        const h = (item.height || 9) * viewport.scale;
+        textItems.push({ str: item.str, x, y: y - h, w, h, cx: x + w / 2, cy: y - h / 2 });
+      }
+      wrapper.appendChild(canvas);
+      const tag = document.createElement('div');
+      tag.className = 'ex-page-tag';
+      tag.textContent = 'Página ' + i + (page.isPrint ? ' • print' : '');
+      wrapper.appendChild(tag);
+      if (page.isPrint) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'ex-page-del';
+        del.textContent = '✕ Excluir print';
+        del.title = 'Remove este print (e as seleções feitas nele)';
+        del.addEventListener('mousedown', ev => ev.stopPropagation());
+        del.addEventListener('click', ev => { ev.stopPropagation(); exDeletePage(+wrapper.dataset.page); });
+        wrapper.appendChild(del);
+      }
+      exViewer.appendChild(wrapper);
+      exPages.push({ pageNum: i, canvas, wrapper, viewport, textItems });
+      exSetupSelectionEvents(wrapper, i);
+      exRenderBlocks();
+    }
+
+    function exTransform(m1, m2) {
+      return [m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1], m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3], m1[0] * m2[4] + m1[2] * m2[5] + m1[4], m1[1] * m2[4] + m1[3] * m2[5] + m1[5]];
+    }
+
+    // ---------- histórico ----------
+    function exSnap() {
+      return exSelections.map(s => ({
+        id: s.id, pageNum: s.pageNum, x: s.x, y: s.y, w: s.w, h: s.h,
+        rows: s.rows.map(r => [...r]), vGuides: [...(s.vGuides || [])], hGuides: [...(s.hGuides || [])]
+      }));
+    }
+    function exSaveHistory() {
+      exHistory = exHistory.slice(0, exHistIdx + 1);
+      exHistory.push(exSnap());
+      if (exHistory.length > EX_MAX_HISTORY) exHistory.shift();
+      exHistIdx = exHistory.length - 1;
+      exUpdateUndoRedo();
+    }
+    function exUpdateUndoRedo() {
+      exUndoBtn.disabled = exHistIdx <= 0;
+      exRedoBtn.disabled = exHistIdx >= exHistory.length - 1;
+    }
+    function exRestore(snap) {
+      exSelections.forEach(s => s.box && s.box.remove());
+      exSelections = [];
+      exGuideMode = null; exActiveSel = null;
+      (snap || []).forEach(s => {
+        const pd = exPages.find(p => p.pageNum === s.pageNum);
+        if (!pd) return;
+        const sel = Object.assign({}, s, { rows: s.rows.map(r => [...r]), vGuides: [...s.vGuides], hGuides: [...s.hGuides] });
+        exMakeBox(sel, pd);
+        exSelections.push(sel);
+      });
+      exNextId = Math.max(0, ...exSelections.map(s => s.id)) + 1;
+      exRenderBlocks();
+      exUpdateUndoRedo();
+    }
+    exUndoBtn.addEventListener('click', () => { if (exHistIdx > 0) { exHistIdx--; exRestore(exHistory[exHistIdx]); } });
+    exRedoBtn.addEventListener('click', () => { if (exHistIdx < exHistory.length - 1) { exHistIdx++; exRestore(exHistory[exHistIdx]); } });
+
+    // ---------- zoom ----------
+    function exUpdateZoomLabel() { document.getElementById('exZoomLbl').textContent = Math.round(exScale * 100) + '%'; }
+    let exZoomBusy = false;
+    async function exSetZoom(newScale) {
+      if (!exDocPages.length || exZoomBusy) return;
+      newScale = Math.max(0.5, Math.min(3.5, Math.round(newScale * 100) / 100));
+      if (Math.abs(newScale - exScale) < 0.001) return;
+      exZoomBusy = true;
+      try {
+        const ratio = newScale / exScale;
+        const body = document.querySelector('.ocr-body');
+        const st = body.scrollTop;
+        const scaleSel = s => Object.assign({}, s, {
+          x: s.x * ratio, y: s.y * ratio, w: s.w * ratio, h: s.h * ratio,
+          vGuides: (s.vGuides || []).map(g => g * ratio), hGuides: (s.hGuides || []).map(g => g * ratio)
+        });
+        const cur = exSnap().map(scaleSel);
+        exHistory = exHistory.map(snap => snap.map(scaleSel));
+        exScale = newScale;
+        exUpdateZoomLabel();
+        exSelections.forEach(s => s.box && s.box.remove());
+        exSelections = [];
+        await exRenderAllPages();
+        exRestore(cur);
+        body.scrollTop = st * ratio;
+      } finally { exZoomBusy = false; }
+    }
+    document.getElementById('exZoomIn').addEventListener('click', () => exSetZoom(exScale + 0.25));
+    document.getElementById('exZoomOut').addEventListener('click', () => exSetZoom(exScale - 0.25));
+
+    // ---------- seleção ----------
+    function exSetupSelectionEvents(wrapper, pageNum) {
+      wrapper.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('.ex-sel-toolbar') || e.target.closest('.ex-page-del') || e.target.classList.contains('ex-guide-v') ||
+            e.target.classList.contains('ex-guide-h') || e.target.classList.contains('ex-handle') || e.target.closest('.ex-sel')) return;
+        if (e.ctrlKey || e.altKey) return;
+        e.preventDefault();
+        exSelecting = true;
+        const rect = wrapper.getBoundingClientRect();
+        exStartX = e.clientX - rect.left;
+        exStartY = e.clientY - rect.top;
+        exCurBox = document.createElement('div');
+        exCurBox.className = 'ex-sel';
+        Object.assign(exCurBox.style, { left: exStartX + 'px', top: exStartY + 'px', width: '0', height: '0' });
+        wrapper.appendChild(exCurBox);
+      });
+      wrapper.addEventListener('mousemove', (e) => {
+        if (!exSelecting || !exCurBox) return;
+        e.preventDefault();
+        const rect = wrapper.getBoundingClientRect();
+        const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+        Object.assign(exCurBox.style, {
+          left: Math.min(exStartX, cx) + 'px', top: Math.min(exStartY, cy) + 'px',
+          width: Math.abs(cx - exStartX) + 'px', height: Math.abs(cy - exStartY) + 'px'
+        });
+      });
+      wrapper.addEventListener('mouseup', (e) => {
+        if (!exSelecting || !exCurBox) return;
+        exSelecting = false;
+        const rect = wrapper.getBoundingClientRect();
+        const ex = e.clientX - rect.left, ey = e.clientY - rect.top;
+        const x = Math.min(exStartX, ex), y = Math.min(exStartY, ey);
+        const w = Math.abs(ex - exStartX), h = Math.abs(ey - exStartY);
+        if (w < 12 || h < 12) { exCurBox.remove(); exCurBox = null; return; }
+        const pd = exPages.find(p => p.pageNum === pageNum);
+        const vG = exDetectColumnGuides(pd, x, y, w, h);
+        const hG = exDetectRowGuides(pd, x, y, w, h);
+        const sel = { id: exNextId++, pageNum, x, y, w, h, rows: exExtract(pd, x, y, w, h, vG, hG), vGuides: vG, hGuides: hG, box: exCurBox };
+        exCurBox = null;
+        exDecorateBox(sel);
+        exSelections.push(sel);
+        exSaveHistory();
+        exRenderBlocks();
+      });
+    }
+
+    function exMakeBox(sel, pd) {
+      const box = document.createElement('div');
+      box.className = 'ex-sel';
+      Object.assign(box.style, { left: sel.x + 'px', top: sel.y + 'px', width: sel.w + 'px', height: sel.h + 'px' });
+      pd.wrapper.appendChild(box);
+      sel.box = box;
+      exDecorateBox(sel);
+    }
+    function exDecorateBox(sel) {
+      exCreateToolbar(sel);
+      exCreateHandles(sel);
+      exDrawGuides(sel);
+    }
+
+    function exGap() { return parseInt(document.getElementById('exGap').value, 10) || 8; }
+
+    function exItemsIn(pd, sx, sy, sw, sh) {
+      const m = 0.5;
+      return pd.textItems.filter(it => it.cx >= sx + m && it.cx <= sx + sw - m && it.cy >= sy + m && it.cy <= sy + sh - m);
+    }
+
+    function exDetectColumnGuides(pd, sx, sy, sw, sh) {
+      const colGap = exGap();
+      const sel = exItemsIn(pd, sx, sy, sw, sh);
+      if (sel.length < 2) return [];
+      sel.sort((a, b) => a.cx - b.cx);
+      const gaps = [];
+      for (let i = 1; i < sel.length; i++) {
+        const prev = sel[i - 1], cur = sel[i];
+        const gap = cur.x - (prev.x + prev.w);
+        if (gap > colGap) gaps.push((prev.x + prev.w + cur.x) / 2);
+      }
+      gaps.sort((a, b) => a - b);
+      const out = [];
+      gaps.forEach(g => { if (!out.length || g - out[out.length - 1] > 8) out.push(Math.round(g)); });
+      return out.filter(x => x > sx + 5 && x < sx + sw - 5);
+    }
+
+    function exDetectRowGuides(pd, sx, sy, sw, sh) {
+      const sel = exItemsIn(pd, sx, sy, sw, sh);
+      if (sel.length < 2) return [];
+      sel.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+      const clusters = [];
+      let cur = [sel[0]], lastCy = sel[0].cy;
+      for (let i = 1; i < sel.length; i++) {
+        if (Math.abs(sel[i].cy - lastCy) > 6) { clusters.push(cur); cur = []; lastCy = sel[i].cy; }
+        cur.push(sel[i]);
+      }
+      if (cur.length) clusters.push(cur);
+      if (clusters.length < 2) return [];
+      const guides = [];
+      for (let i = 0; i < clusters.length - 1; i++) {
+        const prevBottom = Math.max(...clusters[i].map(it => it.y + it.h));
+        const nextTop = Math.min(...clusters[i + 1].map(it => it.y));
+        const mid = (prevBottom + nextTop) / 2;
+        if (mid > sy + 4 && mid < sy + sh - 4) guides.push(Math.round(mid));
+      }
+      guides.sort((a, b) => a - b);
+      const out = [];
+      guides.forEach(g => { if (!out.length || g - out[out.length - 1] > 5) out.push(g); });
+      return out;
+    }
+
+    function exExtract(pd, sx, sy, sw, sh, vGuides = [], hGuides = []) {
+      const colGap = exGap();
+      const selected = exItemsIn(pd, sx, sy, sw, sh);
+      if (!selected.length) return [['']];
+      const aV = vGuides.filter(g => g > sx + 2 && g < sx + sw - 2).sort((a, b) => a - b);
+      const aH = hGuides.filter(g => g > sy + 2 && g < sy + sh - 2).sort((a, b) => a - b);
+      let lines = [];
+      if (aH.length) {
+        const b = [sy, ...aH, sy + sh];
+        for (let i = 0; i < b.length - 1; i++) {
+          const li = selected.filter(it => it.cy >= b[i] && it.cy < b[i + 1]);
+          if (li.length) lines.push(li);
+        }
+      } else {
+        selected.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+        let cur = [selected[0]], lastCy = selected[0].cy;
+        for (let i = 1; i < selected.length; i++) {
+          if (Math.abs(selected[i].cy - lastCy) > 6) { lines.push(cur); cur = []; lastCy = selected[i].cy; }
+          cur.push(selected[i]);
+        }
+        if (cur.length) lines.push(cur);
+      }
+      const rows = lines.map(li => {
+        li.sort((a, b) => a.cx - b.cx);
+        if (aV.length) {
+          const b = [sx, ...aV, sx + sw];
+          return b.slice(0, -1).map((_, i) => li.filter(it => it.cx >= b[i] && it.cx < b[i + 1]).map(it => it.str).join(' ').trim());
+        }
+        const cols = [];
+        let cur = li[0].str, lastRight = li[0].x + li[0].w;
+        for (let i = 1; i < li.length; i++) {
+          const it = li[i];
+          if (it.x - lastRight > colGap) { cols.push(cur.trim()); cur = it.str; }
+          else cur += (cur.endsWith(' ') || it.str.startsWith(' ') ? '' : ' ') + it.str;
+          lastRight = it.x + it.w;
+        }
+        cols.push(cur.trim());
+        return cols;
+      });
+      const maxCols = Math.max(...rows.map(r => r.length), 1);
+      return rows.map(r => { while (r.length < maxCols) r.push(''); return r; });
+    }
+
+    function exApplyNow(sel) {
+      const pd = exPages.find(p => p.pageNum === sel.pageNum);
+      if (!pd) return;
+      sel.rows = exExtract(pd, sel.x, sel.y, sel.w, sel.h, sel.vGuides, sel.hGuides);
+      exSaveHistory();
+      exRenderBlocks();
+    }
+
+    function exAddGuide(sel, kind, abs) {
+      const arr = kind === 'v' ? sel.vGuides : sel.hGuides;
+      if (arr.includes(abs)) return;
+      arr.push(abs);
+      arr.sort((a, b) => a - b);
+      exDrawGuides(sel);
+      exApplyNow(sel);
+    }
+
+    function exCreateToolbar(sel) {
+      const bar = document.createElement('div');
+      bar.className = 'ex-sel-toolbar';
+      bar.innerHTML =
+        '<button type="button" data-mode="v" title="Ativar: clique dentro para adicionar coluna (ou Ctrl+clique)">+ |</button>' +
+        '<button type="button" data-mode="h" title="Ativar: clique dentro para adicionar linha (ou Alt+clique)">+ —</button>' +
+        '<button type="button" data-act="apply" title="Re-extrair com as guias atuais">Aplicar</button>' +
+        '<button type="button" data-act="all" title="Repetir esta seleção (mesma posição e colunas) em todas as outras páginas">⧉ Todas as págs.</button>' +
+        '<button type="button" class="del" data-act="del" title="Excluir esta seleção">✕</button>' +
+        '<span class="ex-mode-info" style="display:none"></span>';
+      const btnV = bar.querySelector('[data-mode="v"]'), btnH = bar.querySelector('[data-mode="h"]');
+      const info = bar.querySelector('.ex-mode-info');
+      btnV.onclick = (e) => { e.stopPropagation(); exToggleMode(sel, 'v', btnV, btnH, info); };
+      btnH.onclick = (e) => { e.stopPropagation(); exToggleMode(sel, 'h', btnH, btnV, info); };
+      bar.querySelector('[data-act="apply"]').onclick = (e) => { e.stopPropagation(); exApplyNow(sel); };
+      bar.querySelector('[data-act="all"]').onclick = (e) => { e.stopPropagation(); exRepeatOnAllPages(sel); };
+      bar.querySelector('[data-act="del"]').onclick = (e) => { e.stopPropagation(); exRemoveSelection(sel.id); };
+      sel.box.addEventListener('click', (e) => {
+        if (e.target.classList.contains('ex-guide-v') || e.target.classList.contains('ex-guide-h') ||
+            e.target.classList.contains('ex-handle') || e.target.closest('.ex-sel-toolbar')) return;
+        const rect = sel.box.getBoundingClientRect();
+        const relX = e.clientX - rect.left, relY = e.clientY - rect.top;
+        if (e.ctrlKey || e.metaKey) {
+          e.stopPropagation(); e.preventDefault();
+          if (relX > 2 && relX < sel.w - 2) exAddGuide(sel, 'v', Math.round(sel.x + relX));
+          return;
+        }
+        if (e.altKey) {
+          e.stopPropagation(); e.preventDefault();
+          if (relY > 2 && relY < sel.h - 2) exAddGuide(sel, 'h', Math.round(sel.y + relY));
+          return;
+        }
+        if (!exGuideMode || exActiveSel !== sel) return;
+        e.stopPropagation();
+        if (exGuideMode === 'v' && relX > 2 && relX < sel.w - 2) exAddGuide(sel, 'v', Math.round(sel.x + relX));
+        else if (exGuideMode === 'h' && relY > 2 && relY < sel.h - 2) exAddGuide(sel, 'h', Math.round(sel.y + relY));
+      });
+      sel.box.appendChild(bar);
+      sel._btnV = btnV; sel._btnH = btnH; sel._info = info;
+    }
+
+    function exToggleMode(sel, mode, btnThis, btnOther, info) {
+      if (exGuideMode === mode && exActiveSel === sel) {
+        exGuideMode = null; exActiveSel = null;
+        btnThis.classList.remove('on'); sel.box.classList.remove('mode-v', 'mode-h'); info.style.display = 'none';
+        return;
+      }
+      exSelections.forEach(s => {
+        if (s._btnV) s._btnV.classList.remove('on');
+        if (s._btnH) s._btnH.classList.remove('on');
+        if (s.box) s.box.classList.remove('mode-v', 'mode-h');
+        if (s._info) s._info.style.display = 'none';
+      });
+      exGuideMode = mode; exActiveSel = sel;
+      btnThis.classList.add('on'); btnOther.classList.remove('on');
+      sel.box.classList.add(mode === 'v' ? 'mode-v' : 'mode-h');
+      info.style.display = 'inline';
+      info.textContent = mode === 'v' ? 'Clique para colocar COLUNA' : 'Clique para colocar LINHA';
+    }
+
+    function exCreateHandles(sel) {
+      ['nw', 'ne', 'sw', 'se', 'n', 's', 'w', 'e'].forEach(pos => {
+        const h = document.createElement('div');
+        h.className = 'ex-handle ' + pos;
+        sel.box.appendChild(h);
+        h.addEventListener('mousedown', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          const sx = e.clientX, sy = e.clientY;
+          const o = { x: sel.x, y: sel.y, w: sel.w, h: sel.h };
+          const onMove = (ev) => {
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            let nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+            if (pos.includes('e')) nw = Math.max(20, o.w + dx);
+            if (pos.includes('w')) { nx = o.x + dx; nw = Math.max(20, o.w - dx); }
+            if (pos.includes('s')) nh = Math.max(20, o.h + dy);
+            if (pos.includes('n')) { ny = o.y + dy; nh = Math.max(20, o.h - dy); }
+            Object.assign(sel, { x: nx, y: ny, w: nw, h: nh });
+            Object.assign(sel.box.style, { left: nx + 'px', top: ny + 'px', width: nw + 'px', height: nh + 'px' });
+            exDrawGuides(sel);
+          };
+          const onUp = () => {
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+            const pd = exPages.find(p => p.pageNum === sel.pageNum);
+            if (!pd) return;
+            const merge = (list, d) => {
+              const s = list.map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+              const out = [];
+              s.forEach(v => { if (!out.length || v - out[out.length - 1] > d) out.push(v); });
+              return out.map(Math.round);
+            };
+            sel.vGuides = merge([...sel.vGuides, ...exDetectColumnGuides(pd, sel.x, sel.y, sel.w, sel.h)], 6).filter(g => g > sel.x + 2 && g < sel.x + sel.w - 2);
+            sel.hGuides = merge([...sel.hGuides, ...exDetectRowGuides(pd, sel.x, sel.y, sel.w, sel.h)], 5).filter(g => g > sel.y + 2 && g < sel.y + sel.h - 2);
+            exDrawGuides(sel);
+            sel.rows = exExtract(pd, sel.x, sel.y, sel.w, sel.h, sel.vGuides, sel.hGuides);
+            exSaveHistory();
+            exRenderBlocks();
+          };
+          document.addEventListener('mousemove', onMove);
+          document.addEventListener('mouseup', onUp);
+        });
+      });
+    }
+
+    function exDrawGuides(sel) {
+      sel.box.querySelectorAll('.ex-guide-v, .ex-guide-h').forEach(g => g.remove());
+      const mk = (kind, abs, i) => {
+        const rel = kind === 'v' ? abs - sel.x : abs - sel.y;
+        const lim = kind === 'v' ? sel.w : sel.h;
+        if (rel < 1 || rel > lim - 1) return;
+        const g = document.createElement('div');
+        g.className = kind === 'v' ? 'ex-guide-v' : 'ex-guide-h';
+        g.style[kind === 'v' ? 'left' : 'top'] = rel + 'px';
+        g.title = 'Arraste • Duplo clique remove';
+        g.onmousedown = (e) => {
+          e.stopPropagation(); e.preventDefault();
+          const start = kind === 'v' ? e.clientX : e.clientY;
+          const arr = kind === 'v' ? sel.vGuides : sel.hGuides;
+          const orig = arr[i];
+          const move = (ev) => {
+            const now = Math.round(orig + ((kind === 'v' ? ev.clientX : ev.clientY) - start));
+            const base = kind === 'v' ? sel.x : sel.y;
+            const cl = Math.max(base + 1, Math.min(base + lim - 1, now));
+            arr[i] = cl;
+            g.style[kind === 'v' ? 'left' : 'top'] = (cl - base) + 'px';
+          };
+          const up = () => {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+            exApplyNow(sel);
+          };
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        };
+        g.ondblclick = (e) => {
+          e.stopPropagation();
+          (kind === 'v' ? sel.vGuides : sel.hGuides).splice(i, 1);
+          exDrawGuides(sel);
+          exApplyNow(sel);
+        };
+        sel.box.appendChild(g);
+      };
+      sel.vGuides.forEach((x, i) => mk('v', x, i));
+      sel.hGuides.forEach((y, i) => mk('h', y, i));
+    }
+
+    function exRemoveSelection(id) {
+      const idx = exSelections.findIndex(s => s.id === id);
+      if (idx < 0) return;
+      if (exSelections[idx].box) exSelections[idx].box.remove();
+      if (exActiveSel && exActiveSel.id === id) { exGuideMode = null; exActiveSel = null; }
+      exSelections.splice(idx, 1);
+      exSaveHistory();
+      exRenderBlocks();
+    }
+
+    // repete a seleção (mesma posição, mesmas colunas) nas outras páginas; linhas detectadas em cada uma
+    function exRepeatOnAllPages(src) {
+      let n = 0;
+      exPages.forEach(pd => {
+        if (pd.pageNum === src.pageNum) return;
+        if (exSelections.some(s => s.pageNum === pd.pageNum && Math.abs(s.x - src.x) < 4 && Math.abs(s.y - src.y) < 4)) return;
+        if (!exItemsIn(pd, src.x, src.y, src.w, src.h).length) return;
+        const hG = exDetectRowGuides(pd, src.x, src.y, src.w, src.h);
+        const sel = { id: exNextId++, pageNum: pd.pageNum, x: src.x, y: src.y, w: src.w, h: src.h,
+          vGuides: [...src.vGuides], hGuides: hG, rows: [] };
+        sel.rows = exExtract(pd, sel.x, sel.y, sel.w, sel.h, sel.vGuides, sel.hGuides);
+        exMakeBox(sel, pd);
+        exSelections.push(sel);
+        n++;
+      });
+      exSaveHistory();
+      exRenderBlocks();
+      exStatus('Seleção repetida em ' + n + ' página(s).', 'ok');
+    }
+
+    async function exDeletePage(n) {
+      if (exBusy) return;
+      const nSel = exSelections.filter(s => s.pageNum === n).length;
+      if (!confirm('Excluir a página ' + n + ' (print)' + (nSel ? ' e ' + nSel + ' seleção(ões) feitas nela' : '') + '?')) return;
+      exDocPages.splice(n - 1, 1);
+      const remap = snap => snap.filter(s => s.pageNum !== n).map(s => Object.assign({}, s, { pageNum: s.pageNum > n ? s.pageNum - 1 : s.pageNum }));
+      const cur = remap(exSnap());
+      exHistory = exHistory.slice(0, exHistIdx + 1).map(remap);
+      exSelections.forEach(s => s.box && s.box.remove());
+      exSelections = [];
+      const body = document.querySelector('.ocr-body');
+      const st = body.scrollTop;
+      await exRenderAllPages();
+      exHistory.push(cur); exHistIdx = exHistory.length - 1;
+      exRestore(cur);
+      body.scrollTop = st;
+      exRefreshApply();
+    }
+
+    document.getElementById('exClear').addEventListener('click', () => {
+      if (!exSelections.length) return;
+      exSelections.forEach(s => s.box && s.box.remove());
+      exSelections = [];
+      exGuideMode = null; exActiveSel = null;
+      exSaveHistory();
+      exRenderBlocks();
+    });
+
+    // ---------- tabelas ao lado, alinhadas com cada seleção ----------
+    function exOrdered() {
+      return exSelections.slice().sort((a, b) => a.pageNum - b.pageNum || (Math.abs(a.y - b.y) > 2 ? a.y - b.y : a.x - b.x));
+    }
+
+    function exRenderBlocks() {
+      exBlocks.innerHTML = '';
+      exBlocks.style.height = exViewer.offsetHeight + 'px';
+      const ordered = exOrdered();
+      const baseTop = exBlocks.getBoundingClientRect().top;
+      let minTop = 0;
+      ordered.forEach((sel, idx) => {
+        const block = document.createElement('div');
+        block.className = 'ex-block';
+        const nCols = sel.rows[0] ? sel.rows[0].length : 0;
+        let html = '<div class="ex-block-head"><span><b>' + (idx + 1) + '</b> • Pág. ' + sel.pageNum + ' • ' + sel.rows.length + '×' + nCols + '</span>' +
+          '<button type="button" class="ex-x" data-act="delsel" title="Excluir esta seleção">✕</button></div>';
+        html += '<table class="ex-table"><thead><tr><th class="rn">#</th>';
+        for (let c = 0; c < nCols; c++) html += '<th>' + colLetter(c) + ' <button type="button" class="ex-x" data-delcol="' + c + '" title="Excluir coluna ' + colLetter(c) + '">✕</button></th>';
+        html += '<th class="rn"></th></tr></thead><tbody>';
+        sel.rows.forEach((row, r) => {
+          html += '<tr><td class="rn">' + (r + 1) + '</td>';
+          row.forEach((cell, c) => { html += '<td><input type="text" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(cell) + '"></td>'; });
+          html += '<td class="rn"><button type="button" class="ex-x" data-delrow="' + r + '" title="Excluir linha ' + (r + 1) + '">✕</button></td></tr>';
+        });
+        html += '</tbody></table><div class="ex-block-actions"><button type="button" class="btn-download" data-act="addrow">+ Linha</button>' +
+          '<button type="button" class="btn-download" data-act="addcol">+ Coluna</button></div>';
+        block.innerHTML = html;
+        block.addEventListener('input', (e) => {
+          const inp = e.target.closest('input[data-r]');
+          if (!inp) return;
+          sel.rows[+inp.dataset.r][+inp.dataset.c] = inp.value;
+        });
+        block.addEventListener('change', (e) => { if (e.target.closest('input[data-r]')) exSaveHistory(); });
+        block.addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          if (b.dataset.act === 'delsel') return exRemoveSelection(sel.id);
+          if (b.dataset.delrow != null) {
+            if (sel.rows.length <= 1) return exRemoveSelection(sel.id);
+            sel.rows.splice(+b.dataset.delrow, 1);
+          } else if (b.dataset.delcol != null) {
+            if ((sel.rows[0] || []).length <= 1) return;
+            sel.rows.forEach(r => r.splice(+b.dataset.delcol, 1));
+          } else if (b.dataset.act === 'addrow') {
+            sel.rows.push(new Array((sel.rows[0] || ['']).length).fill(''));
+          } else if (b.dataset.act === 'addcol') {
+            sel.rows.forEach(r => r.push(''));
+          } else return;
+          exSaveHistory();
+          exRenderBlocks();
+        });
+        block.addEventListener('mouseenter', () => sel.box && sel.box.classList.add('hl'));
+        block.addEventListener('mouseleave', () => sel.box && sel.box.classList.remove('hl'));
+        exBlocks.appendChild(block);
+        // mesma altura da seleção; se encostar na anterior, desce um pouco
+        const selTop = sel.box ? sel.box.getBoundingClientRect().top - baseTop : minTop;
+        const top = Math.max(selTop, minTop);
+        block.style.top = top + 'px';
+        minTop = top + block.offsetHeight + 8;
+      });
+      if (minTop > exViewer.offsetHeight) exBlocks.style.height = minTop + 'px';
+      document.getElementById('exCount').textContent = exSelections.length ? exSelections.length + ' seleção(ões)' : 'Nenhuma seleção';
+      exRefreshApply();
+    }
+
+    function exRefreshApply() {
+      if (modalMode !== 'ocr') return;
+      ocrApply.disabled = exBusy || !exSelections.some(s => s.rows.some(r => r.some(c => String(c).trim())));
+    }
+
+    // tabela única com todas as seleções (na ordem da página), pronta para o solver
+    function exUnifiedRows() {
+      const ordered = exOrdered();
+      const maxCols = Math.max(1, ...ordered.map(s => (s.rows[0] || []).length));
+      const all = [];
+      ordered.forEach(s => s.rows.forEach(r => { const x = [...r]; while (x.length < maxCols) x.push(''); all.push(x); }));
+      return all;
+    }
+
+    // ---------- teclado (como no extrator) ----------
+    document.addEventListener('keydown', (e) => {
+      if (ocrModal.style.display === 'none' || modalMode !== 'ocr') return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const body = document.querySelector('.ocr-body');
+      if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); exUndoBtn.click(); return; }
+      if (e.ctrlKey && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); exRedoBtn.click(); return; }
+      if (e.ctrlKey && (e.key === '=' || e.key === '+')) { e.preventDefault(); exSetZoom(exScale + 0.25); return; }
+      if (e.ctrlKey && e.key === '-') { e.preventDefault(); exSetZoom(exScale - 0.25); return; }
+      const step = e.shiftKey ? 120 : 60;
+      if (e.key === 'ArrowUp') { e.preventDefault(); body.scrollBy({ top: -step, behavior: 'smooth' }); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); body.scrollBy({ top: step, behavior: 'smooth' }); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); exViewer.scrollBy({ left: -step, behavior: 'smooth' }); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); exViewer.scrollBy({ left: step, behavior: 'smooth' }); }
+    });
+    document.addEventListener('contextmenu', e => { if ((e.ctrlKey || e.altKey) && e.target.closest && e.target.closest('#exViewer')) e.preventDefault(); });
+    window.addEventListener('resize', () => { if (ocrModal.style.display !== 'none' && modalMode === 'ocr') exRenderBlocks(); });
+
+
+    // cabeçalho automático: marcado se a 1ª linha da primeira seleção não tiver valores (até você mudar)
+    let exHeaderTouched = false;
+    exHeaderChk.addEventListener('change', () => { exHeaderTouched = true; });
+    const _exRenderBlocks = exRenderBlocks;
+    exRenderBlocks = function () {
+      _exRenderBlocks();
+      if (!exHeaderTouched) {
+        const first = (exOrdered()[0] || { rows: [[]] }).rows[0] || [];
+        exHeaderChk.checked = !first.some(c => /\d[.,]\d{2}/.test(String(c)));
+      }
+    };
+
+    // ========== BLOQUEAR F12 e teclas de inspeção ==========
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'F12' || e.keyCode === 123) {
+        e.preventDefault();
+        return false;
+      }
+      if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i')) {
+        e.preventDefault();
+        return false;
+      }
+      if (e.ctrlKey && e.shiftKey && (e.key === 'J' || e.key === 'j')) {
+        e.preventDefault();
+        return false;
+      }
+      if (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) {
+        e.preventDefault();
+        return false;
+      }
+      if (e.ctrlKey && (e.key === 'u' || e.key === 'U')) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  </script>
+</body>
+</html>

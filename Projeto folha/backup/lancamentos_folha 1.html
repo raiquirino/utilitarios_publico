@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lançamentos Folha de Pagamento</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #f0f2f5; color: #1a1a1a; padding: 8px 10px; min-height: 100vh; }
+        .container { max-width: min(1760px, 100%); margin: 0 auto; width: 100%; }
+        h1 { text-align: center; margin-bottom: 4px; color: #1a365d; font-size: 1.4rem; }
+        .subtitulo { text-align: center; color: #64748b; font-size: 0.85rem; margin-bottom: 10px; }
+
+        .abas {
+            display: flex; gap: 4px; margin-bottom: 0;
+            background: #e2e8f0; border-radius: 12px 12px 0 0;
+            padding: 6px 6px 0 6px; flex-wrap: wrap;
+        }
+        .aba {
+            padding: 10px 16px; background: transparent; border: none;
+            border-radius: 10px 10px 0 0; cursor: pointer;
+            font-size: 0.9rem; font-weight: 500; color: #475569; transition: all 0.2s;
+        }
+        .aba:hover { background: #f1f5f9; color: #1e293b; }
+        .aba.ativa {
+            background: white; color: #1a365d; font-weight: 600;
+            box-shadow: 0 -2px 6px rgba(0,0,0,0.04);
+        }
+
+        .conteudo-aba {
+            display: none; background: white;
+            border-radius: 0 12px 12px 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 12px 14px; min-height: 480px;
+        }
+        .conteudo-aba.ativa { display: block; }
+
+        #aba-lancamento.ativa {
+            padding: 10px 8px 8px;
+            min-height: calc(100vh - 130px);
+        }
+        #aba-lancamento .topo { margin-bottom: 8px; }
+
+        #aba-extrator.ativa { padding: 0; min-height: 80vh; overflow: hidden; }
+        #aba-extrator iframe {
+            width: 100%; height: 80vh; border: none; display: block;
+            border-radius: 0 12px 12px 12px;
+        }
+
+        .topo {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 10px; flex-wrap: wrap;
+        }
+        .topo label { font-weight: 600; white-space: nowrap; }
+        .topo button { flex-shrink: 0; }
+        .pasta-info, #nomeArquivoLancamento, #campoCaminhoPasta {
+            flex: 1; min-width: 160px; background: #f8fafc;
+            border: 1px solid #e2e8f0; border-radius: 8px;
+            padding: 8px 12px; font-size: 0.9rem; color: #475569;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        #campoCaminhoPasta {
+            outline: none;
+        }
+        #campoCaminhoPasta:focus {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        #campoCaminhoPasta.selecionada {
+            border-color: #2563eb; background: #eff6ff;
+            color: #1e40af; font-weight: 500;
+        }
+        .pasta-info.selecionada {
+            border-color: #2563eb; background: #eff6ff;
+            color: #1e40af; font-weight: 500;
+        }
+        #btnSalvarCaminho {
+            display: inline-block !important;
+            background: #16a34a;
+            flex-shrink: 0;
+        }
+
+        .barra-pesquisa { margin-bottom: 10px; }
+        .barra-pesquisa input {
+            width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0;
+            border-radius: 8px; font-size: 0.95rem; outline: none;
+        }
+        .barra-pesquisa input:focus { border-color: #2563eb; }
+
+        .rubrica-selecionada {
+            background: #ecfdf5; border: 1px solid #86efac; border-radius: 10px;
+            padding: 10px 14px; margin-bottom: 12px;
+            display: none; align-items: center; gap: 10px;
+        }
+        .rubrica-selecionada.visivel { display: flex; }
+        .rubrica-selecionada .label { font-size: 0.85rem; color: #166534; font-weight: 600; }
+        .rubrica-selecionada .nome { flex: 1; font-weight: 600; color: #15803d; }
+
+        button {
+            background: #2563eb; color: white; border: none;
+            padding: 9px 15px; border-radius: 8px; cursor: pointer;
+            font-size: 0.9rem; font-weight: 500; transition: background 0.2s;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        button.editar { background: #16a34a; padding: 6px 12px; font-size: 0.85rem; }
+        button.editar:hover { background: #15803d; }
+        button.selecionar { background: #0ea5e9; padding: 6px 12px; font-size: 0.85rem; }
+        button.selecionar:hover { background: #0284c7; }
+        button.selecionar.ativo { background: #0369a1; }
+        button.salvar { background: #16a34a; }
+        button.salvar:hover { background: #15803d; }
+        button.voltar { background: #64748b; }
+        button.voltar:hover { background: #475569; }
+        button.atualizar { background: #7c3aed; }
+        button.atualizar:hover { background: #6d28d9; }
+
+        /* Destaques na tabela de lançamento / contábil */
+        tr.linha-ignorada td {
+            color: #dc2626 !important;
+            font-weight: 500;
+        }
+        tr.linha-incompleta td {
+            background: #fdba74 !important;
+            color: #1a1a1a !important;
+        }
+        tr.linha-nao-encontrada td {
+            color: #b45309 !important;
+            font-style: italic;
+        }
+        tr.rubrica-destacada td {
+            background: #fef08a !important;
+            color: #1a1a1a !important;
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 #eab308;
+        }
+
+        #listaArquivos {
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            overflow: hidden; max-height: min(420px, 50vh); overflow-y: auto;
+        }
+        .arquivo-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 14px; border-bottom: 1px solid #e2e8f0; gap: 10px;
+        }
+        .arquivo-item:last-child { border-bottom: none; }
+        .arquivo-item:hover { background: #f8fafc; }
+        .arquivo-item.selecionado-rubrica { background: #ecfdf5; }
+        .arquivo-nome {
+            display: flex; align-items: center; gap: 10px; font-size: 0.95rem;
+            flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .arquivo-nome span.icone { font-size: 1.15rem; }
+        .acoes-arquivo { display: flex; gap: 6px; flex-shrink: 0; }
+
+        .vazio { padding: 36px; text-align: center; color: #94a3b8; }
+
+        #areaEdicao { display: none; }
+        #areaEdicao.ativa { display: block; }
+        #areaEdicao .tabela-container {
+            max-height: calc(100vh - 250px);
+            min-height: 380px;
+        }
+        .cabecalho-edicao {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px; flex-wrap: wrap; gap: 10px;
+        }
+        .cabecalho-edicao h2 { font-size: 1.1rem; color: #1e293b; }
+        .botoes-edicao { display: flex; gap: 8px; }
+
+        .tabela-container {
+            overflow: auto;
+            max-height: 60vh;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        table { border-collapse: collapse; width: 100%; min-width: 100%; }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 7px 12px;
+            text-align: left;
+            font-size: 0.9rem;
+            min-width: 90px;
+            white-space: nowrap;
+        }
+        th {
+            background: #f1f5f9;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            box-shadow: 0 1px 0 #e2e8f0;
+        }
+        td { background: white; }
+        td[contenteditable="true"]:focus, th[contenteditable="true"]:focus {
+            outline: 2px solid #2563eb; outline-offset: -2px; background: #eff6ff;
+        }
+
+        /* Duas tabelas lado a lado na aba Lançamento */
+        .lancamento-grid {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            align-items: stretch;
+        }
+        .lancamento-grid.ativa { display: grid; }
+        .lancamento-painel {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .lancamento-painel-titulo {
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #1e293b;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .lancamento-painel .tabela-container {
+            flex: 1;
+            max-height: calc(100vh - 230px);
+            min-height: 400px;
+            border: none;
+            border-radius: 0;
+        }
+
+        #tabelaLancamento,
+        #tabelaContabil {
+            table-layout: fixed;
+            width: 100%;
+        }
+        #tabelaLancamento th,
+        #tabelaLancamento td,
+        #tabelaContabil th,
+        #tabelaContabil td {
+            padding: 8px 10px;
+            font-size: 0.88rem;
+            white-space: nowrap;
+            word-break: normal;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .botoes-layouts-export {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+            align-items: stretch;
+        }
+        .botoes-layouts-export.visivel {
+            display: flex;
+        }
+        .botoes-layouts-export button {
+            white-space: nowrap;
+            margin: 0;
+        }
+        .totais-pd {
+            flex-shrink: 0;
+            min-width: 160px;
+            padding: 6px 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            color: #1e293b;
+        }
+        .totais-pd-linha { white-space: nowrap; }
+        .totais-pd-label { font-weight: 600; color: #475569; }
+        .totais-pd-dif { margin-top: 2px; padding-top: 2px; border-top: 1px dashed #cbd5e1; font-weight: 600; }
+        #totalProventos { color: #15803d; font-weight: 600; }
+        #totalDescontos { color: #b91c1c; font-weight: 600; }
+        #totalDiferenca { color: #1d4ed8; font-weight: 700; }
+        #tabelaLancamento th {
+            background: #1a365d;
+            color: #fff;
+            text-align: center;
+            font-size: 0.8rem;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        #tabelaContabil th {
+            background: #0f766e;
+            color: #fff;
+            text-align: center;
+            font-size: 0.8rem;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        /* col 1 = checkbox */
+        #tabelaLancamento th:nth-child(1),
+        #tabelaLancamento td:nth-child(1) { width: 36px; min-width: 36px; text-align: center; padding: 4px; }
+        #tabelaLancamento th:nth-child(2),
+        #tabelaLancamento td:nth-child(2) { width: 22%; }
+        #tabelaLancamento th:nth-child(3),
+        #tabelaLancamento td:nth-child(3) { width: 34%; }
+        #tabelaLancamento th:nth-child(4),
+        #tabelaLancamento td:nth-child(4) { width: 16%; text-align: center; }
+        #tabelaLancamento th:nth-child(5),
+        #tabelaLancamento td:nth-child(5) { width: 20%; text-align: right; }
+        #tabelaLancamento td.col-check,
+        #tabelaLancamento th.col-check {
+            text-align: center;
+            vertical-align: middle;
+        }
+        #tabelaLancamento input[type="checkbox"] {
+            width: 16px; height: 16px; cursor: pointer; accent-color: #2563eb;
+        }
+        tr.linha-selecionada td {
+            background: #dbeafe !important;
+        }
+        .botoes-linhas-lancamento {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center;
+        }
+        .botoes-linhas-lancamento button.excluir {
+            background: #dc2626;
+        }
+        .botoes-linhas-lancamento button.excluir:hover {
+            background: #b91c1c;
+        }
+        .botoes-linhas-lancamento button.adicionar {
+            background: #0ea5e9;
+        }
+        .botoes-linhas-lancamento button.adicionar:hover {
+            background: #0284c7;
+        }
+
+        #tabelaContabil th:nth-child(1),
+        #tabelaContabil td:nth-child(1) { width: 14%; }
+        #tabelaContabil th:nth-child(2),
+        #tabelaContabil td:nth-child(2) { width: 14%; }
+        #tabelaContabil th:nth-child(3),
+        #tabelaContabil td:nth-child(3) { width: 12%; text-align: center; }
+        #tabelaContabil th:nth-child(4),
+        #tabelaContabil td:nth-child(4) { width: 14%; text-align: right; }
+        #tabelaContabil th:nth-child(5),
+        #tabelaContabil td:nth-child(5) { width: 23%; }
+        #tabelaContabil th:nth-child(6),
+        #tabelaContabil td:nth-child(6) { width: 23%; }
+
+        td[contenteditable="true"]:focus {
+            outline: 2px solid #2563eb; outline-offset: -2px; background: #eff6ff;
+        }
+
+        .status { margin-top: 8px; text-align: center; color: #64748b; font-size: 0.86rem; }
+        .msg-sucesso { color: #16a34a; font-weight: 500; }
+        .msg-erro { color: #dc2626; }
+
+        @media (max-width: 1100px) {
+            .lancamento-grid.ativa {
+                grid-template-columns: 1fr;
+            }
+            .lancamento-painel .tabela-container {
+                max-height: 45vh;
+                min-height: 280px;
+            }
+        }
+
+        @media (min-width: 1400px) {
+            body { padding: 6px 6px; }
+            .container { max-width: 1840px; }
+            #aba-lancamento.ativa { padding: 8px 4px 6px; }
+            .lancamento-painel .tabela-container {
+                max-height: calc(100vh - 200px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Lançamentos Folha de Pagamento</h1>
+        <p class="subtitulo">Gestão de rubricas, extração de PDF e lançamentos</p>
+
+        <div class="abas">
+            <button class="aba ativa" onclick="trocarAba('rubricas')">Rubricas</button>
+            <button class="aba" onclick="trocarAba('extrator')">Extrator PDF</button>
+            <button class="aba" onclick="trocarAba('lancamento')">Edição de Lançamento</button>
+        </div>
+
+        <!-- ABA RUBRICAS -->
+        <div id="aba-rubricas" class="conteudo-aba ativa">
+            <div class="topo">
+                <label>Pasta de Rubricas:</label>
+                <input type="text" id="campoCaminhoPasta" class="pasta-info" placeholder="Nenhuma pasta selecionada"
+                       title="Conteúdo do arquivo caminho.txt (lido automaticamente da pasta de rubricas). Altere e clique em Salvar caminho para gravar no caminho.txt."
+                       oninput="onCaminhoPastaAlterado()">
+                <button class="salvar" id="btnSalvarCaminho" onclick="salvarCaminhoPasta()" title="Grava o texto no arquivo caminho.txt dentro da pasta de rubricas">Salvar caminho</button>
+                <button onclick="selecionarPasta()" title="A pasta escolhida fica salva e é reaberta automaticamente">Escolher / Trocar pasta</button>
+                <button class="atualizar" onclick="atualizarRubricasELancamentos()" title="Recarrega o mapa de rubricas e regenera os lançamentos contábeis">Atualizar</button>
+            </div>
+
+            <div id="rubricaSelecionadaBox" class="rubrica-selecionada">
+                <span class="label">Arquivo de Rubricas:</span>
+                <span id="nomeRubricaSelecionada" class="nome">—</span>
+            </div>
+
+            <div class="barra-pesquisa">
+                <input type="text" id="campoPesquisa" placeholder="Pesquisar arquivo..." oninput="filtrarArquivos()">
+            </div>
+
+            <div id="listaArquivos">
+                <div class="vazio">Clique em "Escolher / Trocar pasta" e selecione a pasta <strong>rubricas</strong> do projeto (ela deve conter o arquivo <strong>caminho.txt</strong> e os Excel). O app lê o caminho.txt, preenche o campo e lista os arquivos automaticamente. Se alterar o texto, use "Salvar caminho" para atualizar o caminho.txt.</div>
+            </div>
+
+            <div id="areaEdicao">
+                <div class="cabecalho-edicao">
+                    <h2 id="tituloEdicao">Editando</h2>
+                    <div class="botoes-edicao">
+                        <button class="voltar" onclick="voltarLista()">← Voltar</button>
+                        <button class="salvar" onclick="salvarArquivo()">Salvar no arquivo original</button>
+                    </div>
+                </div>
+                <div class="barra-pesquisa" id="barraPesquisaEdicao" style="margin-bottom: 8px;">
+                    <input type="text" id="campoPesquisaEdicao" placeholder="Filtrar por código, descrição, valor, tipo..." oninput="filtrarTabelaEdicao()">
+                </div>
+                <div class="tabela-container">
+                    <table id="tabelaEdicao"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA EXTRATOR PDF -->
+        <div id="aba-extrator" class="conteudo-aba">
+            <iframe id="iframeExtrator" src="extracao_dados.html" title="Extrator de Texto PDF"></iframe>
+        </div>
+
+        <!-- ABA LANÇAMENTO -->
+        <div id="aba-lancamento" class="conteudo-aba">
+            <div class="topo">
+                <label>Arquivo de Lançamento:</label>
+                <div id="nomeArquivoLancamento">Nenhum arquivo carregado</div>
+                <div id="totaisProventosDescontos" class="totais-pd" title="Soma dos valores por tipo nas rubricas: P = Proventos · D = Descontos">
+                    <div class="totais-pd-linha"><span class="totais-pd-label">Proventos:</span> <span id="totalProventos">0,00</span></div>
+                    <div class="totais-pd-linha"><span class="totais-pd-label">Descontos:</span> <span id="totalDescontos">0,00</span></div>
+                    <div class="totais-pd-linha totais-pd-dif"><span class="totais-pd-label">Diferença:</span> <span id="totalDiferenca">0,00</span></div>
+                </div>
+                <div class="botoes-layouts-export" id="botoesLayoutsExport">
+                    <button type="button" class="salvar" onclick="exportarLayoutDexionTxt()" title="TXT Dexion — usa apenas Histórico1">Layout Dexion TXT</button>
+                    <button type="button" class="salvar" style="background:#2563eb;" onclick="exportarLayoutDexionExcel()" title="Excel Dexion — Débito, Credito, Data, Valor R$, Histórico principal (só Hist1), Histórico complemento vazio">Layout Dexion Excel</button>
+                    <button type="button" class="salvar" style="background:#0f766e;" onclick="exportarLayoutTotvsAutomacao()" title="Excel TOTVs — débito, crédito, Documento, Tipo Ope (L), Histórico1, Histórico2, valor">Layout TOTVs automação</button>
+                </div>
+                <button onclick="carregarArquivoLancamento()">Carregar Arquivo Excel</button>
+                <button class="salvar" onclick="gerarLancamentosContabeis()" title="Ignorar primeiro; depois tipo: D ou C → crédito · P → débito · DC / D-C / D/C → ambos (débito e crédito)">Gerar Contábil</button>
+                <button class="atualizar" onclick="atualizarRubricasELancamentos()" title="Recarrega o mapa de rubricas e regenera os lançamentos contábeis">Atualizar</button>
+            </div>
+
+            <div class="barra-pesquisa" id="barraPesquisaLancamento" style="display:none; margin-bottom: 8px;">
+                <input type="text" id="campoPesquisaLancamento" placeholder="Filtrar lançamentos por rubrica, descrição, horas, valor, débito, crédito, histórico..." oninput="filtrarTabelasLancamento()">
+            </div>
+
+            <div class="botoes-linhas-lancamento" id="botoesLinhasLancamento" style="display:none;">
+                <label style="font-weight:600;white-space:nowrap;font-size:0.9rem;" for="campoDataLancamento">Data:</label>
+                <input type="text" id="campoDataLancamento" placeholder="dd/mm/aaaa"
+                       title="Ex.: digite 31122026 → vira 31/12/2026 automaticamente. No TXT vira 31122026 e no histórico acrescenta 12/2026"
+                       style="width:120px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:0.9rem;"
+                       inputmode="numeric" maxlength="10" autocomplete="off"
+                       oninput="mascaraDataLancamento(this)"
+                       onchange="aplicarDataNasTabelasContabeis()" onblur="aplicarDataNasTabelasContabeis()">
+                <button type="button" class="adicionar" onclick="adicionarLinhaLancamento()" title="Adiciona uma linha vazia no final das duas tabelas">+ Adicionar linha</button>
+                <button type="button" class="excluir" onclick="excluirLinhasSelecionadas()" title="Remove as linhas marcadas da origem e da contábil">Excluir selecionadas</button>
+                <button type="button" class="voltar" onclick="limparSelecaoLancamento()" title="Desmarca todas as linhas">Limpar seleção</button>
+                <span style="font-size:0.82rem;color:#64748b;">Data → todas as linhas (ddmmaaaa + mês/ano nos históricos).</span>
+            </div>
+
+            <div id="lancamentoGrid" class="lancamento-grid">
+                <div class="lancamento-painel">
+                    <div class="lancamento-painel-titulo">Origem · Rubrica | Descrição | horas | valor <span style="font-weight:400;color:#64748b;font-size:0.75rem;">(duplo clique na rubrica abre a edição · marque para excluir)</span></div>
+                    <div class="tabela-container" id="scrollOrigem">
+                        <table id="tabelaLancamento"></table>
+                    </div>
+                </div>
+                <div class="lancamento-painel">
+                    <div class="lancamento-painel-titulo">Contábil · débito | crédito | data | valor | histórico1 | histórico2</div>
+                    <div class="tabela-container" id="scrollContabil">
+                        <table id="tabelaContabil"></table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="msgLancamento" class="vazio" style="border: 1px solid #e2e8f0; border-radius: 10px;">
+                Carregue um Excel ou use a aba <strong>Extrator PDF</strong> e clique em <strong>Enviar para Lançamento</strong>
+            </div>
+        </div>
+
+        <div class="status" id="status">Pronto</div>
+    </div>
+
+    <script>
+        const CABECALHO_LANCAMENTO = ['Rubrica', 'Descrição', 'horas', 'valor'];
+        const CABECALHO_CONTABIL = ['débito', 'crédito', 'data', 'valor', 'histórico1', 'histórico2'];
+
+        function trocarAba(nome) {
+            document.querySelectorAll('.aba').forEach(a => a.classList.remove('ativa'));
+            document.querySelectorAll('.conteudo-aba').forEach(c => c.classList.remove('ativa'));
+            const map = { rubricas: 0, extrator: 1, lancamento: 2 };
+            const ids = ['aba-rubricas', 'aba-extrator', 'aba-lancamento'];
+            document.querySelectorAll('.aba')[map[nome]].classList.add('ativa');
+            document.getElementById(ids[map[nome]]).classList.add('ativa');
+        }
+
+        window.addEventListener('message', (event) => {
+            if (!event.data || event.data.type !== 'dados-extrator-pdf') return;
+            const { fileName, rows } = event.data;
+            if (!rows || !rows.length) {
+                atualizarStatus('Extrator enviou dados vazios', true);
+                return;
+            }
+            carregarDadosLancamento(rows, (fileName || 'extracao_pdf') + ' (via Extrator PDF)');
+            trocarAba('lancamento');
+            atualizarStatus('Dados do Extrator PDF carregados (' + rows.length + ' linhas)', false, true);
+        });
+
+        let dirHandle = null;
+        let arquivos = [];
+        let arquivoAtual = null;
+        let workbook = null;
+        let sheetName = null;
+        let arquivoRubricasSelecionado = null;
+        let mapaRubricas = null; // { chaveNormalizada: { tipo, ignorar, debito, credito, historico, raw } }
+        let dadosOrigemLancamento = []; // linhas normalizadas da tabela origem
+
+        const IDB_NAME = 'lancamentos-folha-db';
+        const IDB_STORE = 'handles';
+        const IDB_KEY_DIR = 'pasta-rubricas';
+        const IDB_KEY_CAMINHO = 'caminho-pasta-rubricas';
+        let caminhoPastaSalvo = ''; // texto exibido/salvo do caminho
+
+        function openIdb() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function salvarHandlePasta(handle) {
+            try {
+                const db = await openIdb();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put(handle, IDB_KEY_DIR);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+                db.close();
+            } catch (err) {
+                console.warn('Não foi possível salvar a pasta:', err);
+            }
+        }
+
+        /** Lê o conteúdo de caminho.txt dentro da pasta de rubricas (dirHandle). */
+        async function lerCaminhoTxtDoHandle(handle) {
+            if (!handle) return null;
+            try {
+                const fh = await handle.getFileHandle('caminho.txt', { create: false });
+                const file = await fh.getFile();
+                const texto = (await file.text()).trim();
+                return texto || null;
+            } catch (err) {
+                // Arquivo não existe ou sem permissão
+                return null;
+            }
+        }
+
+        /** Grava (cria ou sobrescreve) caminho.txt dentro da pasta de rubricas. */
+        async function gravarCaminhoTxtNoHandle(handle, texto) {
+            if (!handle) throw new Error('Nenhuma pasta de rubricas selecionada');
+            const fh = await handle.getFileHandle('caminho.txt', { create: true });
+            const w = await fh.createWritable();
+            await w.write(String(texto || '').trim());
+            await w.close();
+        }
+
+        /** Backup do texto em IndexedDB + localStorage (quando a pasta ainda não está acessível). */
+        async function salvarTextoCaminhoBackup(texto) {
+            caminhoPastaSalvo = String(texto || '').trim();
+            try {
+                const db = await openIdb();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put(caminhoPastaSalvo, IDB_KEY_CAMINHO);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+                db.close();
+            } catch (err) {
+                console.warn('Backup IndexedDB do caminho falhou:', err);
+            }
+            try { localStorage.setItem(IDB_KEY_CAMINHO, caminhoPastaSalvo); } catch (_) {}
+        }
+
+        async function carregarTextoCaminhoBackup() {
+            try {
+                const db = await openIdb();
+                const texto = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(IDB_KEY_CAMINHO);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+                db.close();
+                if (texto != null && String(texto).trim() !== '') {
+                    caminhoPastaSalvo = String(texto).trim();
+                    return caminhoPastaSalvo;
+                }
+            } catch (err) {
+                console.warn('Backup IndexedDB do caminho não encontrado:', err);
+            }
+            try {
+                const ls = localStorage.getItem(IDB_KEY_CAMINHO);
+                if (ls != null && String(ls).trim() !== '') {
+                    caminhoPastaSalvo = String(ls).trim();
+                    return caminhoPastaSalvo;
+                }
+            } catch (_) {}
+            return '';
+        }
+
+        async function carregarHandlePasta() {
+            try {
+                const db = await openIdb();
+                const handle = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(IDB_KEY_DIR);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+                db.close();
+                return handle || null;
+            } catch (err) {
+                console.warn('Não foi possível carregar a pasta salva:', err);
+                return null;
+            }
+        }
+
+        function atualizarCampoCaminhoUI(texto, selecionada) {
+            const el = document.getElementById('campoCaminhoPasta');
+            if (!el) return;
+            el.value = texto || '';
+            if (selecionada) el.classList.add('selecionada');
+            else el.classList.remove('selecionada');
+        }
+
+        function onCaminhoPastaAlterado() {
+            // Mantido para possível uso futuro; o botão Salvar caminho fica sempre visível
+        }
+
+        async function salvarCaminhoPasta() {
+            const el = document.getElementById('campoCaminhoPasta');
+            if (!el) return;
+            const texto = (el.value || '').trim();
+
+            if (!dirHandle) {
+                alert('Selecione a pasta de rubricas primeiro (botão "Escolher / Trocar pasta").\nO arquivo caminho.txt será gravado dentro dela.');
+                atualizarStatus('Selecione a pasta de rubricas antes de salvar o caminho', true);
+                return;
+            }
+
+            try {
+                await gravarCaminhoTxtNoHandle(dirHandle, texto);
+                await salvarTextoCaminhoBackup(texto);
+                caminhoPastaSalvo = texto;
+                if (texto) el.classList.add('selecionada');
+                else el.classList.remove('selecionada');
+                atualizarStatus('caminho.txt atualizado na pasta: ' + (texto || '(vazio)'), false, true);
+            } catch (err) {
+                alert('Erro ao gravar caminho.txt: ' + err.message);
+                atualizarStatus('Erro ao gravar caminho.txt', true);
+            }
+        }
+
+        async function garantirPermissao(handle) {
+            if (!handle) return false;
+            const opts = { mode: 'readwrite' };
+            if ((await handle.queryPermission(opts)) === 'granted') return true;
+            if ((await handle.requestPermission(opts)) === 'granted') return true;
+            return false;
+        }
+
+        /**
+         * Monta um caminho sugerido para a pasta recém-escolhida.
+         * O navegador NÃO informa o caminho completo (C:\...), só o nome da pasta.
+         * Heurística: se já havia um caminho no campo, troca o último segmento pelo nome novo.
+         * Ex.: C:\...\Projeto folha\rubricas + pasta "outra" → C:\...\Projeto folha\outra
+         */
+        function sugerirCaminhoParaPasta(nomePasta, caminhoAnterior) {
+            const nome = String(nomePasta || '').trim();
+            const ant = String(caminhoAnterior || '').trim();
+            if (!nome) return ant || '';
+            if (!ant) return nome;
+
+            // Normaliza separadores e remove barra final
+            const limpo = ant.replace(/[\/\\]+$/, '');
+            // Se o caminho já termina com o nome da pasta, mantém
+            const partes = limpo.split(/[\/\\]/);
+            const ultimo = partes[partes.length - 1] || '';
+            if (ultimo.toLowerCase() === nome.toLowerCase()) {
+                return limpo;
+            }
+            // Troca o último segmento pelo nome da nova pasta
+            if (partes.length >= 1) {
+                partes[partes.length - 1] = nome;
+                // Preserva o estilo de barra do caminho anterior
+                const usaBarraWin = ant.includes('\\');
+                return partes.join(usaBarraWin ? '\\' : '/');
+            }
+            return nome;
+        }
+
+        async function aplicarPasta(handle, origem) {
+            dirHandle = handle;
+
+            const elCampo = document.getElementById('campoCaminhoPasta');
+            const textoNoCampo = elCampo ? (elCampo.value || '').trim() : '';
+            const textoAnterior = textoNoCampo || (caminhoPastaSalvo || '').trim();
+
+            // 1) Lê caminho.txt de dentro da pasta (se existir)
+            let textoDoTxt = null;
+            try {
+                textoDoTxt = await lerCaminhoTxtDoHandle(handle);
+            } catch (_) {}
+
+            let textoFinal;
+
+            if (origem === 'nova') {
+                // Usuário TROCOU / ESCOLHEU a pasta agora:
+                // prioridade → caminho.txt da nova pasta > caminho sugerido a partir do anterior > nome da pasta
+                if (textoDoTxt && textoDoTxt.trim()) {
+                    textoFinal = textoDoTxt.trim();
+                } else {
+                    textoFinal = sugerirCaminhoParaPasta(handle.name, textoAnterior);
+                }
+                // Sempre atualiza o campo com o caminho da pasta recém-escolhida
+                atualizarCampoCaminhoUI(textoFinal, true);
+                // Grava no caminho.txt da pasta nova
+                try {
+                    await gravarCaminhoTxtNoHandle(handle, textoFinal);
+                } catch (err) {
+                    console.warn('Não foi possível gravar caminho.txt:', err);
+                }
+            } else {
+                // Restauração automática na abertura
+                if (textoDoTxt && textoDoTxt.trim()) {
+                    textoFinal = textoDoTxt.trim();
+                } else if (textoAnterior) {
+                    textoFinal = textoAnterior;
+                } else {
+                    textoFinal = handle.name;
+                }
+                try {
+                    await gravarCaminhoTxtNoHandle(handle, textoFinal);
+                } catch (err) {
+                    console.warn('Não foi possível gravar caminho.txt:', err);
+                }
+                atualizarCampoCaminhoUI(textoFinal, true);
+            }
+
+            caminhoPastaSalvo = textoFinal;
+            await salvarTextoCaminhoBackup(textoFinal);
+
+            // Lista os Excel/CSV da pasta
+            await carregarArquivos();
+
+            const msg = origem === 'restaurada'
+                ? 'Pasta restaurada: ' + handle.name + ' · caminho: ' + textoFinal
+                : 'Pasta trocada: ' + handle.name + ' · caminho no campo: ' + textoFinal + ' (use Salvar caminho se quiser ajustar)';
+            atualizarStatus(msg, false, true);
+        }
+
+        async function selecionarPasta() {
+            try {
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                await salvarHandlePasta(handle);
+                // Ao trocar a pasta, o caminho dela vai para o campo (e para o caminho.txt)
+                await aplicarPasta(handle, 'nova');
+            } catch (err) {
+                if (err.name !== 'AbortError') alert('Erro ao selecionar pasta: ' + err.message);
+            }
+        }
+
+        /**
+         * Tenta ler caminho.txt por caminhos relativos ao HTML.
+         * Funciona bem se a página for aberta por um servidor local
+         * (Live Server, python -m http.server, etc.). Em file:// o navegador
+         * costuma bloquear o fetch de outros arquivos.
+         */
+        async function tentarLerCaminhoTxtRelativo() {
+            const candidatos = [
+                'caminho.txt',
+                './caminho.txt',
+                'rubricas/caminho.txt',
+                './rubricas/caminho.txt',
+                '../rubricas/caminho.txt'
+            ];
+            for (const url of candidatos) {
+                try {
+                    const resp = await fetch(url, { cache: 'no-store' });
+                    if (!resp.ok) continue;
+                    const texto = (await resp.text()).trim();
+                    if (texto) return texto;
+                } catch (_) {
+                    // fetch bloqueado ou arquivo inexistente — tenta o próximo
+                }
+            }
+            return null;
+        }
+
+        async function restaurarPastaSalva() {
+            // 1) Tenta ler caminho.txt relativo ao HTML (preenche o campo o mais cedo possível)
+            let textoRelativo = null;
+            try {
+                textoRelativo = await tentarLerCaminhoTxtRelativo();
+            } catch (_) {}
+            if (textoRelativo) {
+                caminhoPastaSalvo = textoRelativo;
+                await salvarTextoCaminhoBackup(textoRelativo);
+                atualizarCampoCaminhoUI(textoRelativo, false);
+                atualizarStatus('caminho.txt encontrado: ' + textoRelativo, false, true);
+            }
+
+            // 2) Backup IndexedDB / localStorage
+            const textoBackup = textoRelativo || (await carregarTextoCaminhoBackup());
+            if (!textoRelativo && textoBackup) {
+                atualizarCampoCaminhoUI(textoBackup, false);
+            }
+
+            if (!window.showDirectoryPicker) {
+                atualizarStatus('Este navegador não suporta seleção de pasta (use Chrome ou Edge)');
+                return;
+            }
+
+            // 3) Restaura o handle da pasta (permite listar os Excel)
+            const handle = await carregarHandlePasta();
+            if (!handle) {
+                if (textoBackup) {
+                    atualizarStatus(
+                        'Caminho carregado: ' + textoBackup +
+                        '. Clique em "Escolher / Trocar pasta" e selecione a pasta que contém o caminho.txt e os Excel (só precisa fazer 1 vez).'
+                    );
+                } else {
+                    atualizarStatus('Clique em "Escolher / Trocar pasta" e selecione a pasta rubricas (com caminho.txt + Excel).');
+                }
+                return;
+            }
+            try {
+                const ok = await garantirPermissao(handle);
+                if (!ok) {
+                    atualizarStatus('Pasta salva encontrada, mas sem permissão. Clique em "Escolher / Trocar pasta" para liberar.');
+                    const nome = textoBackup || handle.name;
+                    atualizarCampoCaminhoUI(nome, false);
+                    return;
+                }
+                // Com permissão: lê caminho.txt de dentro da pasta e carrega os Excel automaticamente
+                await aplicarPasta(handle, 'restaurada');
+            } catch (err) {
+                console.warn('Falha ao restaurar pasta:', err);
+                atualizarStatus('Não foi possível reabrir a pasta salva. Clique em "Escolher / Trocar pasta".');
+            }
+        }
+
+        async function carregarArquivos() {
+            if (!dirHandle) return;
+            arquivos = [];
+            const ext = ['.xlsx', '.xls', '.csv'];
+            for await (const entry of dirHandle.values()) {
+                if (entry.kind === 'file' && ext.some(e => entry.name.toLowerCase().endsWith(e))) {
+                    arquivos.push({ name: entry.name, handle: entry });
+                }
+            }
+            arquivos.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+            document.getElementById('campoPesquisa').value = '';
+            renderizarLista(arquivos);
+            atualizarStatus(arquivos.length + ' arquivo(s) encontrado(s)');
+        }
+
+        function filtrarArquivos() {
+            const termo = document.getElementById('campoPesquisa').value.trim().toLowerCase();
+            renderizarLista(!termo ? arquivos : arquivos.filter(a => a.name.toLowerCase().includes(termo)));
+        }
+
+        function renderizarLista(lista) {
+            const container = document.getElementById('listaArquivos');
+            document.getElementById('areaEdicao').classList.remove('ativa');
+            container.style.display = 'block';
+            if (!lista || !lista.length) {
+                container.innerHTML = '<div class="vazio">Nenhum arquivo encontrado</div>';
+                return;
+            }
+            container.innerHTML = '';
+            lista.forEach(arq => {
+                const idx = arquivos.findIndex(a => a.name === arq.name);
+                const sel = arquivoRubricasSelecionado && arquivoRubricasSelecionado.name === arq.name;
+                const div = document.createElement('div');
+                div.className = 'arquivo-item' + (sel ? ' selecionado-rubrica' : '');
+                div.innerHTML = `
+                    <div class="arquivo-nome"><span class="icone">📊</span><span>${arq.name}</span></div>
+                    <div class="acoes-arquivo">
+                        <button class="selecionar ${sel ? 'ativo' : ''}" onclick="selecionarComoRubricas(${idx})">
+                            ${sel ? '✓ Selecionado' : 'Selecionar'}
+                        </button>
+                        <button class="editar" onclick="editarArquivo(${idx})">Editar</button>
+                    </div>`;
+                container.appendChild(div);
+            });
+        }
+
+        async function selecionarComoRubricas(index) {
+            arquivoRubricasSelecionado = arquivos[index];
+            document.getElementById('nomeRubricaSelecionada').textContent = arquivoRubricasSelecionado.name;
+            document.getElementById('rubricaSelecionadaBox').classList.add('visivel');
+            filtrarArquivos();
+            atualizarStatus('Carregando mapa de rubricas...');
+            try {
+                await carregarMapaRubricas();
+                atualizarStatus('Arquivo de rubricas definido: ' + arquivoRubricasSelecionado.name + ' (' + Object.keys(mapaRubricas || {}).length + ' itens)', false, true);
+                if (dadosOrigemLancamento.length) {
+                    await gerarLancamentosContabeis();
+                }
+            } catch (err) {
+                mapaRubricas = null;
+                alert('Erro ao ler planilha de rubricas: ' + err.message);
+                atualizarStatus('Erro ao ler planilha de rubricas', true);
+            }
+        }
+
+        function normalizarTexto(v) {
+            return String(v ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim()
+                .toLowerCase();
+        }
+
+        function acharIndiceColuna(headers, candidatos) {
+            const norms = headers.map(h => normalizarTexto(h));
+            for (const cand of candidatos) {
+                const c = normalizarTexto(cand);
+                let idx = norms.findIndex(h => h === c);
+                if (idx >= 0) return idx;
+                idx = norms.findIndex(h => h.includes(c) || c.includes(h));
+                if (idx >= 0) return idx;
+            }
+            return -1;
+        }
+
+        async function carregarMapaRubricas() {
+            if (!arquivoRubricasSelecionado) {
+                mapaRubricas = null;
+                return;
+            }
+            const file = await arquivoRubricasSelecionado.handle.getFile();
+            const data = await file.arrayBuffer();
+            const wb = XLSX.read(data, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            if (!rows.length) {
+                mapaRubricas = {};
+                return;
+            }
+
+            // Detecta linha de cabeçalho (primeira com texto)
+            let headerRowIdx = 0;
+            for (let i = 0; i < Math.min(rows.length, 10); i++) {
+                const nonEmpty = rows[i].filter(c => String(c).trim() !== '').length;
+                if (nonEmpty >= 2) { headerRowIdx = i; break; }
+            }
+            const headers = rows[headerRowIdx].map(c => String(c ?? ''));
+
+            const idxRubrica = acharIndiceColuna(headers, ['rubrica', 'codigo', 'código', 'cod', 'nome', 'descricao', 'descrição']);
+            const idxTipo = acharIndiceColuna(headers, ['tipo', 'tp', 'tipo operacao', 'tipo operação', 'documentotipooperacao', 'documento tipo operacao']);
+            const idxIgnorar = acharIndiceColuna(headers, ['ignorar', 'ignore', 'pular', 'nao usar', 'não usar']);
+            const idxDebito = acharIndiceColuna(headers, ['debito', 'débito', 'conta debito', 'conta débito', 'cdebito']);
+            const idxCredito = acharIndiceColuna(headers, ['credito', 'crédito', 'conta credito', 'conta crédito', 'ccredito']);
+            // Histórico1 / Histórico2: só match exato (evita "historico2" pegar coluna "historico")
+            const normsHeaders = headers.map(h => normalizarTexto(h));
+            function idxExato(cands) {
+                for (const cand of cands) {
+                    const c = normalizarTexto(cand);
+                    const i = normsHeaders.findIndex(h => h === c);
+                    if (i >= 0) return i;
+                }
+                return -1;
+            }
+            const idxHistorico1 = idxExato(['historico1', 'histórico1', 'historico 1', 'histórico 1', 'hist1']);
+            const idxHistorico2 = idxExato(['historico2', 'histórico2', 'historico 2', 'histórico 2', 'hist2']);
+            // Genérico só se não houver historico1
+            const idxHistoricoGen = idxHistorico1 < 0
+                ? idxExato(['historico', 'histórico', 'hist'])
+                : -1;
+
+            // Se não achou coluna de rubrica, assume coluna A
+            const colRubrica = idxRubrica >= 0 ? idxRubrica : 0;
+
+            const mapa = {};
+            for (let i = headerRowIdx + 1; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || !row.length) continue;
+                const chave = normalizarTexto(row[colRubrica]);
+                if (!chave) continue;
+
+                const tipoRaw = idxTipo >= 0 ? String(row[idxTipo] ?? '').trim().toUpperCase() : '';
+                // Remove espaços, barras, hífens e & para "D/C", "D-C", "D C" virarem "DC"
+                const tipo = tipoRaw.replace(/[\s\-_\/&]+/g, '');
+                const ignorarRaw = idxIgnorar >= 0 ? normalizarTexto(row[idxIgnorar]) : '';
+                const ignorar = ['sim', 's', 'yes', 'y', '1', 'true', 'x'].includes(ignorarRaw);
+                const debito = idxDebito >= 0 ? String(row[idxDebito] ?? '').trim() : '';
+                const credito = idxCredito >= 0 ? String(row[idxCredito] ?? '').trim() : '';
+                let historico1 = '';
+                if (idxHistorico1 >= 0) historico1 = String(row[idxHistorico1] ?? '').trim();
+                else if (idxHistoricoGen >= 0) historico1 = String(row[idxHistoricoGen] ?? '').trim();
+                const historico2 = idxHistorico2 >= 0 ? String(row[idxHistorico2] ?? '').trim() : '';
+                // Compatibilidade: campo "historico" aponta para histórico1
+                const historico = historico1;
+
+                // Mantém a primeira ocorrência; também indexa por código se a célula tiver "código - nome"
+                const entry = { tipo, ignorar, debito, credito, historico, historico1, historico2, chaveOriginal: String(row[colRubrica] ?? '') };
+                mapa[chave] = entry;
+                // Também indexa só o código numérico no início, se existir
+                const codMatch = chave.match(/^(\d+[a-z0-9\.]*)/);
+                if (codMatch && codMatch[1] !== chave) {
+                    if (!mapa[codMatch[1]]) mapa[codMatch[1]] = entry;
+                }
+            }
+            mapaRubricas = mapa;
+        }
+
+        function buscarRubrica(codigoOuNome) {
+            if (!mapaRubricas) return null;
+            const chave = normalizarTexto(codigoOuNome);
+            if (!chave) return null;
+            if (mapaRubricas[chave]) return mapaRubricas[chave];
+            // tenta só o código inicial
+            const codMatch = chave.match(/^(\d+[a-z0-9\.]*)/);
+            if (codMatch && mapaRubricas[codMatch[1]]) return mapaRubricas[codMatch[1]];
+            // busca parcial: chave contida ou contém
+            for (const [k, v] of Object.entries(mapaRubricas)) {
+                if (k.includes(chave) || chave.includes(k)) return v;
+            }
+            return null;
+        }
+
+        function pegarDadosTabelaOrigem() {
+            const tabela = document.getElementById('tabelaLancamento');
+            const linhas = [];
+            tabela.querySelectorAll('tbody tr').forEach(tr => {
+                // Pula a coluna do checkbox (primeira td com input)
+                const tds = [...tr.querySelectorAll('td')];
+                const dataTds = tds[0] && tds[0].querySelector('input[type="checkbox"]')
+                    ? tds.slice(1)
+                    : tds;
+                const cells = dataTds.map(td => td.textContent.trim());
+                if (cells.length >= 4 && cells.some(c => c !== '')) {
+                    linhas.push([cells[0] || '', cells[1] || '', cells[2] || '', cells[3] || '']);
+                } else if (cells.length >= 1) {
+                    // Mantém linha mesmo vazia se o usuário acabou de adicionar
+                    linhas.push([
+                        cells[0] || '',
+                        cells[1] || '',
+                        cells[2] || '',
+                        cells[3] || ''
+                    ]);
+                }
+            });
+            return linhas;
+        }
+
+        async function gerarLancamentosContabeis() {
+            if (!arquivoRubricasSelecionado) {
+                alert('Selecione antes o arquivo de rubricas na aba Rubricas (botão Selecionar).');
+                atualizarStatus('Selecione o arquivo de rubricas primeiro', true);
+                return;
+            }
+            try {
+                if (!mapaRubricas) await carregarMapaRubricas();
+            } catch (err) {
+                alert('Erro ao ler planilha de rubricas: ' + err.message);
+                return;
+            }
+
+            const origem = pegarDadosTabelaOrigem();
+            if (!origem.length) {
+                if (!dadosOrigemLancamento.length) {
+                    alert('Não há dados na tabela de origem para gerar lançamentos.');
+                    return;
+                }
+            }
+            const linhasOrigem = origem.length ? origem : dadosOrigemLancamento;
+            // Mantém dados em memória atualizados com o que está na tela
+            dadosOrigemLancamento = linhasOrigem;
+
+            const linhasContabil = [];
+            const classesOrigem = [];
+            const classesContabil = [];
+            let ignoradas = 0;
+            let semTipo = 0;
+            let naoEncontradas = 0;
+            let incompletas = 0;
+            let geradas = 0;
+
+            linhasOrigem.forEach(row => {
+                const [rubrica, descricaoOrig, horas, valor] = row;
+                const info = buscarRubrica(rubrica);
+
+                // 1) Rubrica não encontrada no mapa
+                if (!info) {
+                    naoEncontradas++;
+                    linhasContabil.push(['', '', '', '', '', '']);
+                    classesOrigem.push('linha-nao-encontrada');
+                    classesContabil.push('linha-nao-encontrada');
+                    return;
+                }
+
+                // 2) Coluna Ignorar = sim → aparece em vermelho, sem lançamento contábil
+                if (info.ignorar) {
+                    ignoradas++;
+                    linhasContabil.push(['', '', '', '', '', '']);
+                    classesOrigem.push('linha-ignorada');
+                    classesContabil.push('linha-ignorada');
+                    return;
+                }
+
+                // 3) Tipo: D ou C → crédito | P → débito | DC (e variantes D/C, D-C, D C…) → ambos | resto → ignora
+                // Normaliza removendo espaços, barras, hífens e & para reconhecer "D/C", "D-C", "D C" como DC
+                const tipo = (info.tipo || '').toUpperCase().replace(/[\s\-_\/&]+/g, '');
+                const isDC = tipo === 'DC' || tipo === 'CD';
+                const usaDebito = tipo === 'P' || isDC;
+                const usaCredito = tipo === 'D' || tipo === 'C' || isDC;
+
+                if (!usaDebito && !usaCredito) {
+                    semTipo++;
+                    linhasContabil.push(['', '', '', '', '', '']);
+                    classesOrigem.push('linha-ignorada');
+                    classesContabil.push('linha-ignorada');
+                    return;
+                }
+
+                const deb = usaDebito ? String(info.debito || '').trim() : '';
+                const cred = usaCredito ? String(info.credito || '').trim() : '';
+                // Históricos do Excel de rubricas (1 e 2) + período da data
+                const hist1Base = String(info.historico1 || info.historico || '').trim();
+                const hist2Base = String(info.historico2 || '').trim();
+                const hist1 = historicoComPeriodo(hist1Base);
+                const hist2 = hist2Base ? historicoComPeriodo(hist2Base) : '';
+                const dataLinha = obterDataLancamentoFormatada() || '';
+
+                // 4) Falta informação obrigatória do tipo → fundo laranja, fonte preta
+                const faltaDebito = usaDebito && !deb;
+                const faltaCredito = usaCredito && !cred;
+                const incompleta = faltaDebito || faltaCredito;
+
+                const valorFmt = (valor !== undefined && valor !== null && String(valor).trim() !== '')
+                    ? formatarValorBR(valor)
+                    : '';
+                linhasContabil.push([deb, cred, dataLinha, valorFmt, hist1, hist2]);
+                if (incompleta) {
+                    incompletas++;
+                    classesOrigem.push('linha-incompleta');
+                    classesContabil.push('linha-incompleta');
+                } else {
+                    classesOrigem.push('');
+                    classesContabil.push('');
+                    geradas++;
+                }
+            });
+
+            // Formata valores da origem no mesmo padrão BR da contábil (10.089,12)
+            const linhasOrigemFmt = linhasOrigem.map(row => {
+                const r = [...row];
+                if (r[2] !== undefined && String(r[2]).trim() !== '') r[2] = formatarValorBR(r[2]); // horas
+                if (r[3] !== undefined && String(r[3]).trim() !== '') r[3] = formatarValorBR(r[3]); // valor
+                return r;
+            });
+
+            // Re-renderiza origem (com classes) e contábil
+            renderTabelaComCabecalho('tabelaLancamento', CABECALHO_LANCAMENTO, linhasOrigemFmt, true, classesOrigem, true);
+            renderTabelaComCabecalho('tabelaContabil', CABECALHO_CONTABIL, linhasContabil, true, classesContabil);
+            sincronizarRolagemTabelas();
+            configurarDuploCliqueRubrica();
+
+            const partes = [geradas + ' lançamento(s) gerado(s)'];
+            if (incompletas) partes.push(incompletas + ' incompleta(s)');
+            if (ignoradas) partes.push(ignoradas + ' ignorada(s)');
+            if (naoEncontradas) partes.push(naoEncontradas + ' não encontrada(s)');
+            if (semTipo) partes.push(semTipo + ' tipo inválido');
+            atualizarStatus(partes.join(' · '), false, true);
+            atualizarTotaisProventosDescontos();
+        }
+
+        /**
+         * Soma valores da tabela origem conforme Tipo nas rubricas:
+         * P = Proventos · D = Descontos · Diferença = Proventos − Descontos
+         * Recalcula sempre que a origem ou o mapa de rubricas mudar.
+         */
+        function atualizarTotaisProventosDescontos() {
+            let proventos = 0;
+            let descontos = 0;
+            const origem = pegarDadosTabelaOrigem();
+            origem.forEach(row => {
+                const rubrica = row[0] || '';
+                const valorRaw = row[3];
+                const n = parseNumeroBR(valorRaw);
+                if (isNaN(n) || n === 0) return;
+                const info = buscarRubrica(rubrica);
+                // Na soma de Proventos/Descontos NÃO aplica "ignorar"
+                // (ignorar vale só para a geração contábil)
+                if (!info) return;
+                const tipo = (info.tipo || '').toUpperCase().replace(/[\s\-_\/&]+/g, '');
+                if (tipo === 'P') {
+                    proventos += Math.abs(n);
+                } else if (tipo === 'D') {
+                    descontos += Math.abs(n);
+                }
+            });
+            const diferenca = proventos - descontos;
+            const elP = document.getElementById('totalProventos');
+            const elD = document.getElementById('totalDescontos');
+            const elDif = document.getElementById('totalDiferenca');
+            if (elP) elP.textContent = formatarValorBR(proventos);
+            if (elD) elD.textContent = formatarValorBR(descontos);
+            if (elDif) elDif.textContent = formatarValorBR(diferenca);
+        }
+
+        async function atualizarRubricasELancamentos() {
+            if (!arquivoRubricasSelecionado) {
+                alert('Selecione antes o arquivo de rubricas na aba Rubricas (botão Selecionar).');
+                atualizarStatus('Selecione o arquivo de rubricas primeiro', true);
+                return;
+            }
+            try {
+                atualizarStatus('Atualizando mapa de rubricas...');
+                await carregarMapaRubricas();
+                const qtd = Object.keys(mapaRubricas || {}).length;
+                atualizarStatus('Mapa de rubricas atualizado (' + qtd + ' itens). Gerando contábil...', false, true);
+                if (dadosOrigemLancamento.length || pegarDadosTabelaOrigem().length) {
+                    await gerarLancamentosContabeis();
+                } else {
+                    atualizarStatus('Mapa atualizado (' + qtd + ' itens). Nenhum lançamento carregado ainda.', false, true);
+                }
+            } catch (err) {
+                alert('Erro ao atualizar: ' + err.message);
+                atualizarStatus('Erro ao atualizar rubricas', true);
+            }
+        }
+
+        let rubricaParaDestacar = null; // texto da rubrica vinda do duplo clique
+        // Cache da última edição para não reler o Excel se já estiver em memória
+        let cacheEdicao = { name: null, dados: null, workbook: null, sheetName: null };
+
+        function yieldUI() {
+            return new Promise(resolve => {
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(() => setTimeout(resolve, 0));
+                } else {
+                    setTimeout(resolve, 0);
+                }
+            });
+        }
+
+        async function editarArquivo(index, destaqueRubrica) {
+            arquivoAtual = arquivos[index];
+            rubricaParaDestacar = destaqueRubrica != null ? destaqueRubrica : null;
+            atualizarStatus('Carregando ' + arquivoAtual.name + '...');
+
+            // Mostra a área de edição imediatamente (feedback visual)
+            document.getElementById('tituloEdicao').textContent = 'Carregando: ' + arquivoAtual.name + '…';
+            document.getElementById('listaArquivos').style.display = 'none';
+            document.getElementById('areaEdicao').classList.add('ativa');
+            document.querySelector('.barra-pesquisa').style.display = 'none';
+            document.getElementById('rubricaSelecionadaBox').style.display = 'none';
+            const tabelaEd = document.getElementById('tabelaEdicao');
+            if (tabelaEd) tabelaEd.innerHTML = '<tr><td style="padding:24px;text-align:center;color:#64748b;">Carregando planilha…</td></tr>';
+            await yieldUI();
+
+            try {
+                let dados;
+                // Reutiliza cache se for o mesmo arquivo e ainda não foi invalidado
+                if (cacheEdicao.name === arquivoAtual.name && cacheEdicao.dados && cacheEdicao.workbook) {
+                    workbook = cacheEdicao.workbook;
+                    sheetName = cacheEdicao.sheetName;
+                    dados = cacheEdicao.dados;
+                } else {
+                    const file = await arquivoAtual.handle.getFile();
+                    const data = await file.arrayBuffer();
+                    await yieldUI();
+                    // Leitura enxuta (sem estilos/fórmulas extras)
+                    workbook = XLSX.read(data, {
+                        type: 'array',
+                        cellStyles: false,
+                        cellHTML: false,
+                        cellFormula: false,
+                        sheetStubs: false
+                    });
+                    sheetName = workbook.SheetNames[0];
+                    await yieldUI();
+                    dados = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
+                        header: 1,
+                        defval: '',
+                        raw: false,
+                        blankrows: false
+                    });
+                    cacheEdicao = {
+                        name: arquivoAtual.name,
+                        dados: dados,
+                        workbook: workbook,
+                        sheetName: sheetName
+                    };
+                }
+
+                await yieldUI();
+                mostrarTabela(dados, 'tabelaEdicao', true);
+                document.getElementById('tituloEdicao').textContent = 'Editando: ' + arquivoAtual.name;
+                const campoFiltro = document.getElementById('campoPesquisaEdicao');
+                if (campoFiltro && !rubricaParaDestacar) campoFiltro.value = '';
+                atualizarStatus('Arquivo carregado: ' + arquivoAtual.name, false, true);
+
+                if (rubricaParaDestacar) {
+                    // Destaca depois do paint, sem bloquear
+                    setTimeout(() => {
+                        try { destacarRubricaNaEdicao(rubricaParaDestacar); } catch (e) { console.warn(e); }
+                    }, 80);
+                }
+            } catch (err) {
+                alert('Erro ao abrir o arquivo: ' + err.message);
+                atualizarStatus('Erro ao carregar arquivo', true);
+                document.getElementById('areaEdicao').classList.remove('ativa');
+                document.getElementById('listaArquivos').style.display = 'block';
+                document.querySelector('.barra-pesquisa').style.display = 'block';
+            }
+        }
+
+        function extrairCodigoRubrica(texto) {
+            const t = String(texto ?? '').trim();
+            // Código no início: 1001, 1001.1, 1001A, etc.
+            const m = t.match(/^(\d+[a-zA-Z0-9\.]*)/);
+            return m ? normalizarTexto(m[1]) : '';
+        }
+
+        function destacarRubricaNaEdicao(textoRubrica) {
+            const tabela = document.getElementById('tabelaEdicao');
+            if (!tabela || !textoRubrica) return;
+            const alvo = normalizarTexto(textoRubrica);
+            const codAlvo = extrairCodigoRubrica(textoRubrica);
+            let melhor = null;
+            let melhorScore = 0;
+
+            // Preenche o filtro com o texto clicado para facilitar achar
+            const campoFiltro = document.getElementById('campoPesquisaEdicao');
+            if (campoFiltro) {
+                campoFiltro.value = textoRubrica;
+                filtrarTabelaEdicao();
+            }
+
+            tabela.querySelectorAll('tr').forEach((tr, i) => {
+                tr.classList.remove('rubrica-destacada');
+                if (i === 0) return; // cabeçalho
+                if (tr.style.display === 'none') return;
+
+                const cells = [...tr.querySelectorAll('td, th')].map(c => normalizarTexto(c.textContent));
+                const col0 = cells[0] || '';
+                const codCol0 = extrairCodigoRubrica(col0);
+                let score = 0;
+
+                if (col0 && col0 === alvo) score = 100;
+                else if (codAlvo && codCol0 && codCol0 === codAlvo) score = 90;
+                else if (col0 && (col0.includes(alvo) || alvo.includes(col0))) score = 70;
+                else if (codAlvo && cells.some(c => c && (c === codAlvo || c.startsWith(codAlvo + ' ') || c.startsWith(codAlvo + '-')))) score = 60;
+                else if (cells.some(c => c && (c.includes(alvo) || alvo.includes(c)))) score = 40;
+
+                if (score > melhorScore) {
+                    melhorScore = score;
+                    melhor = tr;
+                }
+            });
+
+            if (melhor && melhorScore >= 40) {
+                melhor.classList.add('rubrica-destacada');
+                setTimeout(() => {
+                    melhor.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }, 100);
+                atualizarStatus('Rubrica marcada: ' + textoRubrica, false, true);
+            } else {
+                atualizarStatus('Rubrica não encontrada na planilha: ' + textoRubrica, true);
+            }
+        }
+
+        function limparDestaqueRubrica() {
+            rubricaParaDestacar = null;
+            const tabela = document.getElementById('tabelaEdicao');
+            if (!tabela) return;
+            tabela.querySelectorAll('tr.rubrica-destacada').forEach(tr => tr.classList.remove('rubrica-destacada'));
+            const campoFiltro = document.getElementById('campoPesquisaEdicao');
+            if (campoFiltro) {
+                campoFiltro.value = '';
+                filtrarTabelaEdicao();
+            }
+        }
+
+        function filtrarTabelaEdicao() {
+            const tabela = document.getElementById('tabelaEdicao');
+            const campo = document.getElementById('campoPesquisaEdicao');
+            if (!tabela || !campo) return;
+            const termo = normalizarTexto(campo.value);
+            const rows = [...tabela.querySelectorAll('tr')];
+            rows.forEach((tr, i) => {
+                if (i === 0) {
+                    tr.style.display = '';
+                    return;
+                }
+                if (!termo) {
+                    tr.style.display = '';
+                    return;
+                }
+                const texto = normalizarTexto(tr.textContent || '');
+                tr.style.display = texto.includes(termo) ? '' : 'none';
+            });
+        }
+
+        function filtrarTabelasLancamento() {
+            const campo = document.getElementById('campoPesquisaLancamento');
+            if (!campo) return;
+            const termo = normalizarTexto(campo.value);
+            const tOrig = document.getElementById('tabelaLancamento');
+            const tCont = document.getElementById('tabelaContabil');
+            if (!tOrig || !tCont) return;
+
+            const rowsO = [...tOrig.querySelectorAll('tbody tr')];
+            const rowsC = [...tCont.querySelectorAll('tbody tr')];
+
+            rowsO.forEach((tr, i) => {
+                const trC = rowsC[i];
+                if (!termo) {
+                    tr.style.display = '';
+                    if (trC) trC.style.display = '';
+                    return;
+                }
+                const textoO = normalizarTexto(tr.textContent || '');
+                const textoC = trC ? normalizarTexto(trC.textContent || '') : '';
+                const ok = textoO.includes(termo) || textoC.includes(termo);
+                tr.style.display = ok ? '' : 'none';
+                if (trC) trC.style.display = ok ? '' : 'none';
+            });
+        }
+
+        function escapeHtmlCelula(v) {
+            return String(v ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /**
+         * Renderização rápida da planilha de edição.
+         * - Monta HTML em string (bem mais rápido que createElement por célula)
+         * - contentEditable só ao clicar na célula (não trava em planilhas grandes)
+         */
+        function mostrarTabela(dados, idTabela, editavel) {
+            const tabela = document.getElementById(idTabela);
+            if (!tabela) return;
+            if (!dados || !dados.length) {
+                tabela.innerHTML = '<tr><td>Planilha vazia</td></tr>';
+                return;
+            }
+
+            let maxCols = 0;
+            for (let i = 0; i < dados.length; i++) {
+                const len = dados[i] ? dados[i].length : 0;
+                if (len > maxCols) maxCols = len;
+            }
+            if (maxCols < 1) maxCols = 1;
+
+            // Limita linhas exibidas de uma vez se for enorme (evita freeze total)
+            const MAX_ROWS_RENDER = 2500;
+            const totalRows = dados.length;
+            const rowsToRender = Math.min(totalRows, MAX_ROWS_RENDER);
+
+            let html = '';
+            for (let i = 0; i < rowsToRender; i++) {
+                const linha = dados[i] || [];
+                const tag = i === 0 ? 'th' : 'td';
+                html += '<tr>';
+                for (let j = 0; j < maxCols; j++) {
+                    const val = linha[j] !== undefined && linha[j] !== null ? linha[j] : '';
+                    html += '<' + tag + '>' + escapeHtmlCelula(val) + '</' + tag + '>';
+                }
+                html += '</tr>';
+            }
+            if (totalRows > MAX_ROWS_RENDER) {
+                html += '<tr><td colspan="' + maxCols + '" style="text-align:center;color:#b45309;padding:12px;">' +
+                    'Exibindo ' + MAX_ROWS_RENDER + ' de ' + totalRows + ' linhas (planilha muito grande). Use o filtro para localizar rubricas.' +
+                    '</td></tr>';
+            }
+            tabela.innerHTML = html;
+
+            // Edição sob demanda: só ativa contentEditable ao clicar (não em todas as células)
+            if (editavel) {
+                if (!tabela._editDelegado) {
+                    tabela._editDelegado = true;
+                    tabela.addEventListener('click', function (e) {
+                        const cel = e.target.closest('td, th');
+                        if (!cel || !tabela.contains(cel)) return;
+                        if (cel.isContentEditable) return;
+                        cel.contentEditable = 'true';
+                        cel.focus();
+                        // seleciona o texto para facilitar a edição
+                        try {
+                            const range = document.createRange();
+                            range.selectNodeContents(cel);
+                            const sel = window.getSelection();
+                            sel.removeAllRanges();
+                            sel.addRange(range);
+                        } catch (_) {}
+                    });
+                }
+            }
+        }
+
+        function normalizarPara4Colunas(rows) {
+            if (!rows || !rows.length) return [];
+            const first = rows[0].map(c => String(c ?? '').trim().toLowerCase());
+            const headerHints = ['rubrica', 'historico', 'histórico', 'horas', 'hora', 'valor', 'valores', 'descrição', 'descricao'];
+            const looksLikeHeader = first.some(c => headerHints.some(h => c.includes(h))) ||
+                (first.filter(Boolean).length >= 2 && first.every(c => isNaN(Number(String(c).replace(',', '.')))));
+            const dataRows = looksLikeHeader ? rows.slice(1) : rows;
+            return dataRows.map(row => {
+                const r = Array.isArray(row) ? row : [row];
+                const valorRaw = r[3] != null ? String(r[3]) : '';
+                // horas: formata se for número; valor: sempre BR 1.234,56
+                const horasRaw = r[2] != null ? String(r[2]) : '';
+                const horasFmt = (horasRaw !== '' && !isNaN(parseNumeroBR(horasRaw)))
+                    ? formatarValorBR(horasRaw)
+                    : horasRaw;
+                const valorFmt = valorRaw !== '' ? formatarValorBR(valorRaw) : '';
+                const limpar = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+                return [
+                    limpar(r[0]),
+                    limpar(r[1]),
+                    limpar(horasFmt),
+                    limpar(valorFmt)
+                ];
+            }).filter(r => r.some(c => String(c).trim() !== ''));
+        }
+
+        function renderTabelaComCabecalho(idTabela, cabecalhos, linhas, editavel, classesLinhas, comSelecao) {
+            const tabela = document.getElementById(idTabela);
+            tabela.innerHTML = '';
+            const comCheck = !!comSelecao;
+
+            const thead = document.createElement('thead');
+            const trHead = document.createElement('tr');
+            if (comCheck) {
+                const thCheck = document.createElement('th');
+                thCheck.className = 'col-check';
+                thCheck.title = 'Selecionar todas';
+                const cbAll = document.createElement('input');
+                cbAll.type = 'checkbox';
+                cbAll.id = 'checkTodosLancamento';
+                cbAll.title = 'Selecionar / desmarcar todas';
+                cbAll.addEventListener('change', () => selecionarTodasLinhasLancamento(cbAll.checked));
+                thCheck.appendChild(cbAll);
+                trHead.appendChild(thCheck);
+            }
+            cabecalhos.forEach(titulo => {
+                const th = document.createElement('th');
+                th.textContent = titulo;
+                trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+            tabela.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            if (!linhas.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = cabecalhos.length + (comCheck ? 1 : 0);
+                td.textContent = '—';
+                td.style.textAlign = 'center';
+                td.style.color = '#94a3b8';
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            } else {
+                linhas.forEach((linha, idx) => {
+                    const tr = document.createElement('tr');
+                    const cls = classesLinhas && classesLinhas[idx] ? classesLinhas[idx] : '';
+                    if (cls) tr.className = cls;
+                    if (comCheck) {
+                        const tdCheck = document.createElement('td');
+                        tdCheck.className = 'col-check';
+                        const cb = document.createElement('input');
+                        cb.type = 'checkbox';
+                        cb.className = 'check-linha-lancamento';
+                        cb.addEventListener('change', () => {
+                            tr.classList.toggle('linha-selecionada', cb.checked);
+                            atualizarCheckTodosLancamento();
+                        });
+                        tdCheck.appendChild(cb);
+                        tr.appendChild(tdCheck);
+                    }
+                    for (let i = 0; i < cabecalhos.length; i++) {
+                        const td = document.createElement('td');
+                        // Remove quebras de linha para manter alinhamento entre as duas tabelas
+                        const raw = linha[i] != null ? String(linha[i]) : '';
+                        td.textContent = raw.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+                        if (editavel) td.contentEditable = 'true';
+                        tr.appendChild(td);
+                    }
+                    tbody.appendChild(tr);
+                });
+            }
+            tabela.appendChild(tbody);
+        }
+
+        function selecionarTodasLinhasLancamento(marcar) {
+            const tabela = document.getElementById('tabelaLancamento');
+            if (!tabela) return;
+            tabela.querySelectorAll('tbody tr').forEach(tr => {
+                if (tr.style.display === 'none') return;
+                const cb = tr.querySelector('input.check-linha-lancamento');
+                if (!cb) return;
+                cb.checked = !!marcar;
+                tr.classList.toggle('linha-selecionada', !!marcar);
+            });
+            atualizarCheckTodosLancamento();
+        }
+
+        function atualizarCheckTodosLancamento() {
+            const tabela = document.getElementById('tabelaLancamento');
+            const cbAll = document.getElementById('checkTodosLancamento');
+            if (!tabela || !cbAll) return;
+            const checks = [...tabela.querySelectorAll('tbody input.check-linha-lancamento')]
+                .filter(cb => {
+                    const tr = cb.closest('tr');
+                    return tr && tr.style.display !== 'none';
+                });
+            if (!checks.length) {
+                cbAll.checked = false;
+                cbAll.indeterminate = false;
+                return;
+            }
+            const marcados = checks.filter(cb => cb.checked).length;
+            cbAll.checked = marcados === checks.length;
+            cbAll.indeterminate = marcados > 0 && marcados < checks.length;
+        }
+
+        function adicionarLinhaLancamento() {
+            const tOrig = document.getElementById('tabelaLancamento');
+            const tCont = document.getElementById('tabelaContabil');
+            if (!tOrig || !tCont) return;
+
+            // Remove linha placeholder "—" se existir
+            const tbodyO = tOrig.querySelector('tbody');
+            const tbodyC = tCont.querySelector('tbody');
+            if (!tbodyO || !tbodyC) return;
+
+            if (tbodyO.querySelector('td[colspan]')) tbodyO.innerHTML = '';
+            if (tbodyC.querySelector('td[colspan]')) tbodyC.innerHTML = '';
+
+            // Origem com checkbox
+            const trO = document.createElement('tr');
+            const tdCheck = document.createElement('td');
+            tdCheck.className = 'col-check';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'check-linha-lancamento';
+            cb.addEventListener('change', () => {
+                trO.classList.toggle('linha-selecionada', cb.checked);
+                atualizarCheckTodosLancamento();
+            });
+            tdCheck.appendChild(cb);
+            trO.appendChild(tdCheck);
+            for (let i = 0; i < 4; i++) {
+                const td = document.createElement('td');
+                td.contentEditable = 'true';
+                td.textContent = '';
+                trO.appendChild(td);
+            }
+            tbodyO.appendChild(trO);
+
+            // Contábil (6 colunas): débito | crédito | data | valor | histórico1 | histórico2
+            // Histórico2 só quando houver dado nas rubricas (fica vazio em linha nova)
+            const dataNova = obterDataLancamentoFormatada();
+            const histNovo = '';
+            const valoresCont = ['', '', dataNova, '', histNovo, ''];
+            const trC = document.createElement('tr');
+            for (let i = 0; i < 6; i++) {
+                const td = document.createElement('td');
+                td.contentEditable = 'true';
+                td.textContent = valoresCont[i];
+                trC.appendChild(td);
+            }
+            tbodyC.appendChild(trC);
+
+            // Atualiza memória
+            dadosOrigemLancamento = pegarDadosTabelaOrigem();
+            trO.scrollIntoView({ block: 'nearest' });
+            atualizarStatus('Linha adicionada', false, true);
+            atualizarCheckTodosLancamento();
+            atualizarTotaisProventosDescontos();
+        }
+
+        function excluirLinhasSelecionadas() {
+            const tOrig = document.getElementById('tabelaLancamento');
+            const tCont = document.getElementById('tabelaContabil');
+            if (!tOrig || !tCont) return;
+
+            const rowsO = [...tOrig.querySelectorAll('tbody tr')];
+            const rowsC = [...tCont.querySelectorAll('tbody tr')];
+            const indices = [];
+
+            rowsO.forEach((tr, i) => {
+                const cb = tr.querySelector('input.check-linha-lancamento');
+                if (cb && cb.checked) indices.push(i);
+            });
+
+            if (!indices.length) {
+                alert('Marque ao menos uma linha para excluir (checkbox na tabela de origem).');
+                return;
+            }
+
+            if (!confirm('Excluir ' + indices.length + ' linha(s) da origem e da contábil?')) return;
+
+            // Remove de trás para frente para não deslocar índices
+            for (let k = indices.length - 1; k >= 0; k--) {
+                const i = indices[k];
+                if (rowsO[i]) rowsO[i].remove();
+                if (rowsC[i]) rowsC[i].remove();
+            }
+
+            // Se ficou vazio, mostra placeholder
+            const tbodyO = tOrig.querySelector('tbody');
+            const tbodyC = tCont.querySelector('tbody');
+            if (tbodyO && !tbodyO.querySelector('tr')) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 5;
+                td.textContent = '—';
+                td.style.textAlign = 'center';
+                td.style.color = '#94a3b8';
+                tr.appendChild(td);
+                tbodyO.appendChild(tr);
+            }
+            if (tbodyC && !tbodyC.querySelector('tr')) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 6;
+                td.textContent = '—';
+                td.style.textAlign = 'center';
+                td.style.color = '#94a3b8';
+                tr.appendChild(td);
+                tbodyC.appendChild(tr);
+            }
+
+            dadosOrigemLancamento = pegarDadosTabelaOrigem().filter(r => r.some(c => String(c).trim() !== ''));
+            const cbAll = document.getElementById('checkTodosLancamento');
+            if (cbAll) {
+                cbAll.checked = false;
+                cbAll.indeterminate = false;
+            }
+            atualizarStatus(indices.length + ' linha(s) excluída(s)', false, true);
+            atualizarTotaisProventosDescontos();
+        }
+
+        function limparSelecaoLancamento() {
+            selecionarTodasLinhasLancamento(false);
+            const cbAll = document.getElementById('checkTodosLancamento');
+            if (cbAll) {
+                cbAll.checked = false;
+                cbAll.indeterminate = false;
+            }
+            atualizarStatus('Seleção limpa', false, true);
+        }
+
+        /**
+         * Máscara de data enquanto digita: só dígitos, insere / automaticamente.
+         * Ex.: 3 → 3 | 31 → 31 | 311 → 31/1 | 3112 → 31/12 | 31122026 → 31/12/2026
+         * Ao editar, reconstrói a partir dos dígitos (não acumula caracteres).
+         */
+        function mascaraDataLancamento(el) {
+            if (!el) return;
+            const digitos = String(el.value || '').replace(/\D/g, '').slice(0, 8);
+            let formatado = digitos;
+            if (digitos.length > 4) {
+                formatado = digitos.slice(0, 2) + '/' + digitos.slice(2, 4) + '/' + digitos.slice(4);
+            } else if (digitos.length > 2) {
+                formatado = digitos.slice(0, 2) + '/' + digitos.slice(2);
+            }
+            if (el.value !== formatado) {
+                el.value = formatado;
+            }
+            // Quando completar 8 dígitos, aplica nas tabelas
+            if (digitos.length === 8) {
+                aplicarDataNasTabelasContabeis();
+            }
+        }
+
+        /** Lê o campo Data (dd/mm/aaaa) e devolve partes úteis. */
+        function obterPartesDataLancamento() {
+            const el = document.getElementById('campoDataLancamento');
+            let raw = el ? String(el.value || '').trim() : '';
+            if (!raw) return null;
+
+            function montar(dd, mm, aaaa) {
+                dd = String(dd).padStart(2, '0');
+                mm = String(mm).padStart(2, '0');
+                aaaa = String(aaaa);
+                if (aaaa.length === 2) aaaa = (parseInt(aaaa, 10) > 50 ? '19' : '20') + aaaa;
+                if (aaaa.length !== 4) return null;
+                const di = parseInt(dd, 10), mi = parseInt(mm, 10), ai = parseInt(aaaa, 10);
+                if (mi < 1 || mi > 12 || di < 1 || di > 31 || ai < 1900 || ai > 2100) return null;
+                return {
+                    dd, mm, aaaa,
+                    ddmmaaaa: dd + mm + aaaa,
+                    periodo: mm + '/' + aaaa,
+                    display: dd + '/' + mm + '/' + aaaa
+                };
+            }
+
+            // dd/mm/aaaa | dd-mm-aaaa | dd.mm.aaaa | dd mm aaaa
+            let m = raw.match(/^(\d{1,2})[\/\-\.\s]+(\d{1,2})[\/\-\.\s]+(\d{2,4})$/);
+            if (m) return montar(m[1], m[2], m[3]);
+
+            // Só dígitos: 31122026 ou 311226
+            const dig = raw.replace(/\D/g, '');
+            if (dig.length === 8) return montar(dig.slice(0, 2), dig.slice(2, 4), dig.slice(4, 8));
+            if (dig.length === 6) return montar(dig.slice(0, 2), dig.slice(2, 4), dig.slice(4, 6));
+
+            return null;
+        }
+
+        /** Data no formato de exibição na tabela (dd/mm/aaaa) a partir do campo. */
+        function obterDataLancamentoFormatada() {
+            const p = obterPartesDataLancamento();
+            return p ? p.display : '';
+        }
+
+        /** Data no formato Dexion ddmmaaaa a partir do campo (ou da célula). */
+        function obterDataDexionDoCampoOuCelula(rawCelula) {
+            const p = obterPartesDataLancamento();
+            if (p) return p.ddmmaaaa;
+            return formatarDataDexion(rawCelula);
+        }
+
+        /**
+         * Acrescenta MM/AAAA ao histórico se ainda não estiver.
+         * Ex.: "SALARIO" + data 31/12/2026 → "SALARIO 12/2026"
+         */
+        function historicoComPeriodo(histBase) {
+            const base = String(histBase || '').trim();
+            const p = obterPartesDataLancamento();
+            if (!p) return base;
+            const periodo = p.periodo; // 12/2026
+            // Já contém o período no final?
+            if (base.includes(periodo)) return base;
+            // Remove período antigo estilo mm/aaaa no final, se houver
+            const limpo = base.replace(/\s+\d{2}\/\d{4}\s*$/, '').trim();
+            return limpo ? (limpo + ' ' + periodo) : periodo;
+        }
+
+        /** Aplica a data do campo em todas as linhas da tabela contábil (data + histórico). */
+        function aplicarDataNasTabelasContabeis() {
+            const el = document.getElementById('campoDataLancamento');
+            const p = obterPartesDataLancamento();
+            // Normaliza o campo: 31122026 → 31/12/2026
+            if (el && p) {
+                el.value = p.display;
+                try { localStorage.setItem('lancamento-data-padrao', p.display); } catch (_) {}
+            } else if (el) {
+                try { localStorage.setItem('lancamento-data-padrao', el.value.trim()); } catch (_) {}
+            }
+            const tCont = document.getElementById('tabelaContabil');
+            if (!tCont) return;
+            const dataDisplay = p ? p.display : '';
+            tCont.querySelectorAll('tbody tr').forEach(tr => {
+                const tds = tr.querySelectorAll('td');
+                if (tds.length < 5) return;
+                // Coluna data (índice 2)
+                if (dataDisplay) tds[2].textContent = dataDisplay;
+                // Histórico1 (índice 4): sempre aplica período se houver texto ou data
+                if (tds[4]) {
+                    const histAtual = tds[4].textContent.trim();
+                    if (histAtual || dataDisplay) {
+                        const base = histAtual.replace(/\s+\d{2}\/\d{4}\s*$/, '').trim();
+                        // Só preenche hist1 com período se já havia texto base OU se já tinha algo
+                        if (base) tds[4].textContent = historicoComPeriodo(base);
+                        else if (histAtual) tds[4].textContent = historicoComPeriodo(histAtual);
+                    }
+                }
+                // Histórico2 (índice 5): só preenche/atualiza se já existir informação (não inventa período sozinho)
+                if (tds[5]) {
+                    const hist2Atual = tds[5].textContent.trim();
+                    if (hist2Atual) {
+                        const base2 = hist2Atual.replace(/\s+\d{2}\/\d{4}\s*$/, '').trim();
+                        if (base2) tds[5].textContent = historicoComPeriodo(base2);
+                    }
+                }
+            });
+            if (p) {
+                atualizarStatus('Data aplicada: ' + p.display + ' · período nos históricos: ' + p.periodo, false, true);
+            }
+        }
+
+        function restaurarDataLancamentoSalva() {
+            try {
+                const v = localStorage.getItem('lancamento-data-padrao');
+                const el = document.getElementById('campoDataLancamento');
+                if (v && el && !el.value) el.value = v;
+            } catch (_) {}
+        }
+
+        /** Converte data de vários formatos para ddmmaaaa (sem barras). */
+        function formatarDataDexion(raw) {
+            const s = String(raw ?? '').trim();
+            if (!s) return '';
+            // Já está como ddmmaaaa
+            if (/^\d{8}$/.test(s)) return s;
+            // dd/mm/aaaa ou dd-mm-aaaa ou dd.mm.aaaa
+            let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+            if (m) {
+                let dd = m[1].padStart(2, '0');
+                let mm = m[2].padStart(2, '0');
+                let aa = m[3];
+                if (aa.length === 2) aa = (parseInt(aa, 10) > 50 ? '19' : '20') + aa;
+                return dd + mm + aa;
+            }
+            // aaaa-mm-dd (ISO)
+            m = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+            if (m) {
+                return m[3].padStart(2, '0') + m[2].padStart(2, '0') + m[1];
+            }
+            // Número serial do Excel (dias desde 1899-12-30)
+            if (/^\d+(\.\d+)?$/.test(s)) {
+                const serial = parseFloat(s);
+                if (serial > 20000 && serial < 60000) {
+                    const epoch = new Date(Date.UTC(1899, 11, 30));
+                    const dt = new Date(epoch.getTime() + Math.floor(serial) * 86400000);
+                    const dd = String(dt.getUTCDate()).padStart(2, '0');
+                    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+                    const aa = String(dt.getUTCFullYear());
+                    return dd + mm + aa;
+                }
+            }
+            // Remove tudo que não for dígito; se sobrar 8 dígitos, usa
+            const soDigitos = s.replace(/\D/g, '');
+            if (soDigitos.length === 8) return soDigitos;
+            return s;
+        }
+
+        /**
+         * Interpreta número em formato BR (1.234,56) ou US (1,234.56 / 1234.56).
+         */
+        function parseNumeroBR(raw) {
+            let s = String(raw ?? '').trim();
+            if (!s) return NaN;
+            s = s.replace(/R\$\s?/gi, '').replace(/\s/g, '');
+            s = s.replace(/^\((.*)\)$/, '-$1');
+            if (s.includes(',') && s.includes('.')) {
+                // Vírgula depois do ponto → BR: 1.234,56
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                    s = s.replace(/\./g, '').replace(',', '.');
+                } else {
+                    // US: 1,234.56
+                    s = s.replace(/,/g, '');
+                }
+            } else if (s.includes(',')) {
+                s = s.replace(',', '.');
+            }
+            return parseFloat(s);
+        }
+
+        /**
+         * Formato brasileiro na planilha: 1.234,56 (sempre 2 casas).
+         */
+        function formatarValorBR(raw) {
+            if (raw === null || raw === undefined || String(raw).trim() === '') return '';
+            const n = parseNumeroBR(raw);
+            if (isNaN(n)) return String(raw).trim();
+            const neg = n < 0;
+            const abs = Math.abs(n);
+            const fixed = abs.toFixed(2);
+            const parts = fixed.split('.');
+            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const decPart = parts[1] || '00';
+            return (neg ? '-' : '') + intPart + ',' + decPart;
+        }
+
+        /**
+         * Valor absoluto para o TXT Dexion: 0000,00 (vírgula decimal, sem milhar).
+         * Ex.: 456.72 → 456,72 | 70680.01 → 70680,01
+         */
+        function valorAbsolutoDexion(raw) {
+            const n = parseNumeroBR(raw);
+            if (isNaN(n)) {
+                return String(raw ?? '').trim().replace(/^-/, '').replace('.', ',');
+            }
+            return Math.abs(n).toFixed(2).replace('.', ',');
+        }
+
+        function pegarLinhasContabilParaExport() {
+            const tabela = document.getElementById('tabelaContabil');
+            if (!tabela) return [];
+            const linhas = [];
+            tabela.querySelectorAll('tbody tr').forEach(tr => {
+                if (tr.style.display === 'none') return;
+                const cells = [...tr.querySelectorAll('td')].map(td => td.textContent.trim());
+                if (cells.length < 5) return;
+                // placeholder
+                if (cells.length === 1 || (cells[0] === '—' && cells.length < 5)) return;
+                const debito = cells[0] || '';
+                const credito = cells[1] || '';
+                const data = cells[2] || '';
+                const valor = cells[3] || '';
+                const historico1 = cells[4] || '';
+                const historico2 = cells[5] || '';
+                // Compat: historico = histórico1 (TXT Dexion)
+                const historico = historico1;
+                // Só exporta se tiver débito ou crédito e valor
+                if ((!debito && !credito) || !valor) return;
+                linhas.push({ debito, credito, data, valor, historico, historico1, historico2 });
+            });
+            return linhas;
+        }
+
+        /**
+         * Layout Dexion TXT:
+         * ||||debito|credito||N|N|histórico|data|valor||N|{seq}|
+         * - sem cabeçalho
+         * - data em ddmmaaaa
+         * - valor absoluto
+         * - seq = 1, 2, 3...
+         */
+        /**
+         * Nome do arquivo de importação.
+         * tipoLayout: 'dexion_txt' | 'totvs_automacao'
+         * Ex.: 353_dexion_txt_12-2026.txt | 353_totvs_automacao_12-2026.xlsx
+         * Se jaExiste=true, acrescenta " (1)" antes da extensão.
+         */
+        function montarNomeArquivoImportacao(extensao, tipoLayout, jaExiste) {
+            const ext = (extensao || 'txt').replace(/^\./, '');
+            let base = 'lancamentos';
+            if (arquivoRubricasSelecionado && arquivoRubricasSelecionado.name) {
+                base = String(arquivoRubricasSelecionado.name)
+                    .replace(/\.(xlsx|xls|csv)$/i, '')
+                    .trim() || base;
+            }
+            base = base.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
+            const layout = (tipoLayout || 'importacao').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_');
+            const p = obterPartesDataLancamento();
+            const sufixo = p ? (p.mm + '-' + p.aaaa) : '';
+            let nome = sufixo
+                ? (base + '_' + layout + '_' + sufixo)
+                : (base + '_' + layout);
+            if (jaExiste) nome += ' (1)';
+            return nome + '.' + ext;
+        }
+
+        /** Remove acentos e cedilha: ç→c, á→a, etc. Mantém maiúsculas/minúsculas e espaços. */
+        function removerAcentos(texto) {
+            return String(texto ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/ß/g, 'ss');
+        }
+
+        async function exportarLayoutDexionTxt() {
+            // Garante que data e histórico com período estão aplicados na tabela antes de exportar
+            aplicarDataNasTabelasContabeis();
+
+            const partes = obterPartesDataLancamento();
+            if (!partes) {
+                alert('Informe a Data no formato dd/mm/aaaa (ex.: 31/12/2026) antes de exportar.\nEla será usada em todos os lançamentos (31122026) e no histórico (12/2026).');
+                const el = document.getElementById('campoDataLancamento');
+                if (el) el.focus();
+                atualizarStatus('Informe a Data antes de exportar', true);
+                return;
+            }
+
+            const linhas = pegarLinhasContabilParaExport();
+            if (!linhas.length) {
+                alert('Não há lançamentos contábeis válidos para exportar.\nÉ preciso ter débito ou crédito e valor na tabela Contábil.\nUse "Gerar Contábil" antes.');
+                atualizarStatus('Nenhum lançamento para exportar', true);
+                return;
+            }
+
+            const saida = [];
+            linhas.forEach((l, i) => {
+                const seq = i + 1;
+                // Sempre usa a data do campo (ddmmaaaa)
+                const data = partes.ddmmaaaa;
+                const valor = valorAbsolutoDexion(l.valor);
+                // TXT Dexion usa apenas Histórico1 (+ período), sem acentos/cedilha
+                const histBase = String(l.historico1 || l.historico || '')
+                    .replace(/\s+\d{2}\/\d{4}\s*$/, '')
+                    .trim();
+                const hist = removerAcentos(historicoComPeriodo(histBase)).replace(/\|/g, ' ');
+                const deb = String(l.debito || '').replace(/\|/g, '');
+                const cred = String(l.credito || '').replace(/\|/g, '');
+                // ||||debito|credito||N|N|histórico|data|valor||N|seq|
+                const linha = `||||${deb}|${cred}||N|N|${hist}|${data}|${valor}||N|${seq}|`;
+                saida.push(linha);
+            });
+
+            const conteudo = saida.join('\r\n') + '\r\n';
+            const blob = new Blob([conteudo], { type: 'text/plain;charset=utf-8' });
+            const nomeBase = montarNomeArquivoImportacao('txt', 'dexion_txt', false);
+            const jaExportou = foiExportadoAntes(nomeBase);
+            const nomePadrao = montarNomeArquivoImportacao('txt', 'dexion_txt', jaExportou);
+
+            try {
+                if (window.showSaveFilePicker) {
+                    const fh = await window.showSaveFilePicker({
+                        suggestedName: nomePadrao,
+                        types: [{ description: 'Texto Dexion', accept: { 'text/plain': ['.txt'] } }]
+                    });
+                    const w = await fh.createWritable();
+                    await w.write(blob);
+                    await w.close();
+                    marcarExportado(nomeBase);
+                    atualizarStatus('Layout Dexion TXT salvo: ' + (fh.name || nomePadrao) + ' (' + linhas.length + ' lançamentos)', false, true);
+                } else {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = nomePadrao;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    marcarExportado(nomeBase);
+                    atualizarStatus('Layout Dexion TXT baixado: ' + nomePadrao + ' (' + linhas.length + ' lançamentos)', false, true);
+                }
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                alert('Erro ao salvar TXT: ' + err.message);
+                atualizarStatus('Erro ao exportar Layout Dexion TXT', true);
+            }
+        }
+
+        function chaveExportados() {
+            return 'lancamentos-folha-exportados';
+        }
+        function foiExportadoAntes(nomeArquivo) {
+            try {
+                const lista = JSON.parse(localStorage.getItem(chaveExportados()) || '[]');
+                return lista.includes(nomeArquivo);
+            } catch (_) { return false; }
+        }
+        function marcarExportado(nomeArquivo) {
+            try {
+                const lista = JSON.parse(localStorage.getItem(chaveExportados()) || '[]');
+                if (!lista.includes(nomeArquivo)) {
+                    lista.push(nomeArquivo);
+                    // mantém lista enxuta
+                    while (lista.length > 50) lista.shift();
+                    localStorage.setItem(chaveExportados(), JSON.stringify(lista));
+                }
+            } catch (_) {}
+        }
+
+        /**
+         * Layout Dexion Excel:
+         * Cabeçalho: Débito | Credito | Data | Valor R$ | Histórico principal | Histórico complemento
+         * - Data em ddmmaaaa (ex.: 31082026)
+         * - Valor R$ em formato BR (1.232,75)
+         * - Histórico principal = apenas Histórico1 (+ período)
+         * - Histórico complemento = vazio (ignorado)
+         */
+        async function exportarLayoutDexionExcel() {
+            aplicarDataNasTabelasContabeis();
+
+            const partes = obterPartesDataLancamento();
+            if (!partes) {
+                alert('Informe a Data no formato dd/mm/aaaa (ex.: 31/12/2026) antes de exportar.');
+                const el = document.getElementById('campoDataLancamento');
+                if (el) el.focus();
+                atualizarStatus('Informe a Data antes de exportar', true);
+                return;
+            }
+
+            const linhas = pegarLinhasContabilParaExport();
+            if (!linhas.length) {
+                alert('Não há lançamentos contábeis válidos para exportar.\nUse "Gerar Contábil" antes.');
+                atualizarStatus('Nenhum lançamento para exportar', true);
+                return;
+            }
+
+            const aoa = [
+                ['Débito', 'Credito', 'Data', 'Valor R$', 'Histórico principal', 'Histórico complemento']
+            ];
+
+            linhas.forEach(l => {
+                const data = partes.ddmmaaaa;
+                const valorBr = formatarValorBR(l.valor);
+                const histBase = String(l.historico1 || l.historico || '')
+                    .replace(/\s+\d{2}\/\d{4}\s*$/, '')
+                    .trim();
+                const histPrincipal = historicoComPeriodo(histBase);
+                aoa.push([
+                    l.debito || '',
+                    l.credito || '',
+                    data,
+                    valorBr,
+                    histPrincipal,
+                    '' // Histórico complemento ignorado
+                ]);
+            });
+
+            try {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                ws['!cols'] = [
+                    { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 },
+                    { wch: 40 }, { wch: 24 }
+                ];
+                XLSX.utils.book_append_sheet(wb, ws, 'Dexion');
+                const nomeBase = montarNomeArquivoImportacao('xlsx', 'dexion_excel', false);
+                const nomeFinal = montarNomeArquivoImportacao('xlsx', 'dexion_excel', foiExportadoAntes(nomeBase));
+                const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([wbout], {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+
+                if (window.showSaveFilePicker) {
+                    const fh = await window.showSaveFilePicker({
+                        suggestedName: nomeFinal,
+                        types: [{
+                            description: 'Excel Dexion',
+                            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                        }]
+                    });
+                    const w = await fh.createWritable();
+                    await w.write(blob);
+                    await w.close();
+                    marcarExportado(nomeBase);
+                    atualizarStatus('Layout Dexion Excel salvo: ' + (fh.name || nomeFinal) + ' (' + linhas.length + ' lançamentos)', false, true);
+                } else {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = nomeFinal;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    marcarExportado(nomeBase);
+                    atualizarStatus('Layout Dexion Excel baixado: ' + nomeFinal + ' (' + linhas.length + ' lançamentos)', false, true);
+                }
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                alert('Erro ao salvar Excel Dexion: ' + err.message);
+                atualizarStatus('Erro ao exportar Layout Dexion Excel', true);
+            }
+        }
+
+        /**
+         * Layout TOTVs automação (Excel):
+         * Cabeçalho: debito | credito | Documento | Tipo Ope | Histórico1 | Histórico2 | valor
+         * - Documento = mm/aaaa da data informada
+         * - Tipo Ope = L (sempre que houver dados)
+         * - Histórico1 e Histórico2 da planilha de rubricas + período
+         * - valor em formato BR 1.234,56
+         */
+        async function exportarLayoutTotvsAutomacao() {
+            aplicarDataNasTabelasContabeis();
+
+            const partes = obterPartesDataLancamento();
+            if (!partes) {
+                alert('Informe a Data no formato dd/mm/aaaa (ex.: 31/12/2026) antes de exportar.');
+                const el = document.getElementById('campoDataLancamento');
+                if (el) el.focus();
+                atualizarStatus('Informe a Data antes de exportar', true);
+                return;
+            }
+
+            const linhas = pegarLinhasContabilParaExport();
+            if (!linhas.length) {
+                alert('Não há lançamentos contábeis válidos para exportar.\nUse "Gerar Contábil" antes.');
+                atualizarStatus('Nenhum lançamento para exportar', true);
+                return;
+            }
+
+            const documento = partes.periodo; // mm/aaaa  ex: 12/2026
+            const aoa = [
+                ['debito', 'credito', 'Documento', 'Tipo Ope', 'Histórico1', 'Histórico2', 'valor']
+            ];
+
+            linhas.forEach(l => {
+                const hist1Base = String(l.historico1 || l.historico || '').replace(/\s+\d{2}\/\d{4}\s*$/, '').trim();
+                const hist2Base = String(l.historico2 || '').replace(/\s+\d{2}\/\d{4}\s*$/, '').trim();
+                const hist1 = historicoComPeriodo(hist1Base);
+                const hist2 = hist2Base ? historicoComPeriodo(hist2Base) : '';
+                const valorBr = formatarValorBR(l.valor);
+                aoa.push([
+                    l.debito || '',
+                    l.credito || '',
+                    documento,
+                    'L',
+                    hist1,
+                    hist2,
+                    valorBr
+                ]);
+            });
+
+            try {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                // Larguras aproximadas
+                ws['!cols'] = [
+                    { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 10 },
+                    { wch: 36 }, { wch: 36 }, { wch: 14 }
+                ];
+                XLSX.utils.book_append_sheet(wb, ws, 'Importacao');
+                // Ex.: 353_totvs_automacao_12-2026.xlsx  (ou com " (1)" se já exportou antes)
+                const nomeBase = montarNomeArquivoImportacao('xlsx', 'totvs_automacao', false);
+                const nomeFinal = montarNomeArquivoImportacao('xlsx', 'totvs_automacao', foiExportadoAntes(nomeBase));
+
+                const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([wbout], {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+
+                if (window.showSaveFilePicker) {
+                    const fh = await window.showSaveFilePicker({
+                        suggestedName: nomeFinal,
+                        types: [{
+                            description: 'Excel TOTVs',
+                            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                        }]
+                    });
+                    const w = await fh.createWritable();
+                    await w.write(blob);
+                    await w.close();
+                    marcarExportado(nomeBase);
+                    atualizarStatus('Layout TOTVs automação salvo: ' + (fh.name || nomeFinal) + ' (' + linhas.length + ' lançamentos)', false, true);
+                } else {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = nomeFinal;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    marcarExportado(nomeBase);
+                    atualizarStatus('Layout TOTVs automação baixado: ' + nomeFinal + ' (' + linhas.length + ' lançamentos)', false, true);
+                }
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                alert('Erro ao salvar Excel TOTVs: ' + err.message);
+                atualizarStatus('Erro ao exportar Layout TOTVs automação', true);
+            }
+        }
+
+        function mostrarTabelaLancamento(rows) {
+            const dados = normalizarPara4Colunas(rows);
+            dadosOrigemLancamento = dados;
+            renderTabelaComCabecalho('tabelaLancamento', CABECALHO_LANCAMENTO, dados, true, null, true);
+
+            // Tabela contábil: mesma quantidade de linhas (preenchida depois pelo Gerar Contábil)
+            const linhasContabil = dados.map(() => ['', '', '', '', '', '']);
+            renderTabelaComCabecalho('tabelaContabil', CABECALHO_CONTABIL, linhasContabil, true);
+            sincronizarRolagemTabelas();
+            configurarDuploCliqueRubrica();
+            configurarAtualizacaoTotaisOrigem();
+            atualizarTotaisProventosDescontos();
+        }
+
+        let _syncScrollLock = false;
+        let _scrollSyncPronto = false;
+        function sincronizarRolagemTabelas() {
+            if (_scrollSyncPronto) return;
+            const a = document.getElementById('scrollOrigem');
+            const b = document.getElementById('scrollContabil');
+            if (!a || !b) return;
+
+            function bind(src, dst) {
+                src.addEventListener('scroll', () => {
+                    if (_syncScrollLock) return;
+                    _syncScrollLock = true;
+                    dst.scrollTop = src.scrollTop;
+                    dst.scrollLeft = src.scrollLeft;
+                    _syncScrollLock = false;
+                }, { passive: true });
+            }
+            bind(a, b);
+            bind(b, a);
+            _scrollSyncPronto = true;
+        }
+
+        let _totaisOrigemPronto = false;
+        function configurarAtualizacaoTotaisOrigem() {
+            if (_totaisOrigemPronto) return;
+            const tabela = document.getElementById('tabelaLancamento');
+            if (!tabela) return;
+            // Recalcula totais ao editar qualquer célula da origem (rubrica, descrição, horas, valor)
+            tabela.addEventListener('input', () => {
+                atualizarTotaisProventosDescontos();
+            });
+            tabela.addEventListener('blur', (ev) => {
+                if (ev.target && (ev.target.tagName === 'TD' || ev.target.tagName === 'TH')) {
+                    atualizarTotaisProventosDescontos();
+                }
+            }, true);
+            _totaisOrigemPronto = true;
+        }
+
+        let _dblClickPronto = false;
+        function configurarDuploCliqueRubrica() {
+            if (_dblClickPronto) return;
+            const tabela = document.getElementById('tabelaLancamento');
+            if (!tabela) return;
+
+            // Delegação no table (sobrevive a re-renders do tbody)
+            tabela.addEventListener('dblclick', async (ev) => {
+                if (ev.target.closest('input[type="checkbox"]')) return;
+                const td = ev.target.closest('td');
+                if (!td) return;
+                if (td.classList.contains('col-check')) return;
+                const tr = td.closest('tr');
+                if (!tr || !tr.closest('tbody')) return;
+
+                if (!arquivoRubricasSelecionado) {
+                    alert('Selecione antes o arquivo de rubricas na aba Rubricas (botão Selecionar).');
+                    return;
+                }
+                const idx = arquivos.findIndex(a => a.name === arquivoRubricasSelecionado.name);
+                if (idx < 0) {
+                    alert('Arquivo de rubricas não encontrado na pasta atual.');
+                    return;
+                }
+                // Usa o texto da célula clicada: rubrica OU descrição
+                // Colunas (com checkbox): 0=check, 1=Rubrica, 2=Descrição, 3=horas, 4=valor
+                const textoBusca = (td.textContent || '').trim();
+                if (!textoBusca) return;
+                trocarAba('rubricas');
+                await editarArquivo(idx, textoBusca);
+            });
+            _dblClickPronto = true;
+        }
+
+        async function carregarDadosLancamento(rows, nomeFonte) {
+            mostrarTabelaLancamento(rows);
+            document.getElementById('nomeArquivoLancamento').textContent = nomeFonte || 'Dados carregados';
+            document.getElementById('msgLancamento').style.display = 'none';
+            document.getElementById('lancamentoGrid').classList.add('ativa');
+            const barra = document.getElementById('barraPesquisaLancamento');
+            if (barra) barra.style.display = 'block';
+            const campo = document.getElementById('campoPesquisaLancamento');
+            if (campo) campo.value = '';
+            const botoes = document.getElementById('botoesLinhasLancamento');
+            if (botoes) botoes.style.display = 'flex';
+            const layouts = document.getElementById('botoesLayoutsExport');
+            if (layouts) layouts.classList.add('visivel');
+
+            // Se já houver planilha de rubricas selecionada, gera automaticamente
+            if (arquivoRubricasSelecionado) {
+                try {
+                    await gerarLancamentosContabeis();
+                } catch (err) {
+                    console.warn(err);
+                }
+            } else {
+                atualizarTotaisProventosDescontos();
+            }
+        }
+
+        function pegarDadosDaTabela() {
+            const dados = [];
+            document.getElementById('tabelaEdicao').querySelectorAll('tr').forEach(tr => {
+                const linha = [];
+                tr.querySelectorAll('th, td').forEach(c => linha.push(c.textContent));
+                dados.push(linha);
+            });
+            return dados;
+        }
+
+        async function salvarArquivo() {
+            if (!arquivoAtual || !workbook) return;
+            try {
+                const dadosTabela = pegarDadosDaTabela();
+                workbook.Sheets[sheetName] = XLSX.utils.aoa_to_sheet(dadosTabela);
+                const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                const w = await arquivoAtual.handle.createWritable();
+                await w.write(wbout);
+                await w.close();
+                // Atualiza cache em memória para próxima abertura ser rápida
+                cacheEdicao = {
+                    name: arquivoAtual.name,
+                    dados: dadosTabela,
+                    workbook: workbook,
+                    sheetName: sheetName
+                };
+                limparDestaqueRubrica();
+                atualizarStatus('Salvo com sucesso em: ' + arquivoAtual.name + '. Atualizando abas...', false, true);
+                // Sempre que salvar, atualiza mapa de rubricas e regenera contábil
+                if (arquivoRubricasSelecionado && arquivoAtual.name === arquivoRubricasSelecionado.name) {
+                    await atualizarRubricasELancamentos();
+                } else if (arquivoRubricasSelecionado) {
+                    await atualizarRubricasELancamentos();
+                }
+            } catch (err) {
+                alert('Erro ao salvar: ' + err.message + '\n\nFeche o arquivo se estiver aberto no Excel.');
+                atualizarStatus('Erro ao salvar', true);
+            }
+        }
+
+        function voltarLista() {
+            limparDestaqueRubrica();
+            document.getElementById('areaEdicao').classList.remove('ativa');
+            document.getElementById('listaArquivos').style.display = 'block';
+            document.querySelector('.barra-pesquisa').style.display = 'block';
+            if (arquivoRubricasSelecionado) {
+                document.getElementById('rubricaSelecionadaBox').style.display = 'flex';
+            }
+            arquivoAtual = null;
+            workbook = null;
+            filtrarArquivos();
+            atualizarStatus('Pronto');
+        }
+
+        async function carregarArquivoLancamento() {
+            try {
+                const [fh] = await window.showOpenFilePicker({
+                    types: [{
+                        description: 'Excel',
+                        accept: {
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+                            'application/vnd.ms-excel': ['.xls'],
+                            'text/csv': ['.csv']
+                        }
+                    }],
+                    multiple: false
+                });
+                const file = await fh.getFile();
+                const data = await file.arrayBuffer();
+                const wb = XLSX.read(data, { type: 'array' });
+                const dados = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+                carregarDadosLancamento(dados, file.name);
+                atualizarStatus('Arquivo de lançamento carregado: ' + file.name, false, true);
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    alert('Erro ao carregar arquivo: ' + err.message);
+                    atualizarStatus('Erro ao carregar arquivo', true);
+                }
+            }
+        }
+
+        function atualizarStatus(texto, erro, sucesso) {
+            const el = document.getElementById('status');
+            el.textContent = texto;
+            el.className = 'status';
+            if (erro) el.classList.add('msg-erro');
+            if (sucesso) el.classList.add('msg-sucesso');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            restaurarDataLancamentoSalva();
+            restaurarPastaSalva();
+        });
+    </script>
+</body>
+</html>
