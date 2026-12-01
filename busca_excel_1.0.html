@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Busca Excel</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --ink:#1f2733; --muted:#6b7480; --line:#e2e5ea;
+    --brand:#1e5aa8; --brand-soft:#e7eef9; --neg:#b42318; --pos:#137a3f; --mark:#ffe58a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;
+       display:flex;flex-direction:column;overflow:hidden}
+  .top{flex:none;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .bar1{display:flex;align-items:center;gap:10px;background:var(--brand);color:#fff;padding:5px 12px;min-height:34px}
+  .bar1 h1{font-size:14px;margin:0;font-weight:600;white-space:nowrap}
+  .bar1 .sp{flex:1}
+  .bar1 .btn{padding:3px 10px;background:#fff;color:var(--brand);border-color:#fff;font-weight:600}
+  .bar2{display:flex;align-items:center;gap:6px;padding:6px 12px}
+  .bar2 .sp{flex:1;min-width:4px}
+  .bar2>*{flex-shrink:0}
+  .bar2 .search-box,.bar2 select{flex-shrink:1}
+  .bar2 select,.bar2 input:not(#q){padding:5px 6px;border:1px solid #c9d1dc;border-radius:6px;font-size:12px;background:#fff;height:30px}
+  .bar2 select{min-width:90px}
+  #fSheet{width:120px}
+  #fCol{width:125px}
+  #fVal{width:160px}
+  .grp{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+  #fDe,#fAte{width:122px}
+  #fMin,#fMax{width:92px}
+  .lbl{font-size:11px;color:var(--muted);white-space:nowrap}
+  .search-box{position:relative;flex:0 1 380px;min-width:120px}
+  .search-box .lupa{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--brand);pointer-events:none}
+  #q{width:100%;height:30px;font-size:13px;padding:4px 10px 4px 32px;border:1.5px solid #9fb3cf;border-radius:16px;outline:none}
+  #q:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+  button.btn{padding:5px 10px;border-radius:6px;border:1px solid #c9d1dc;background:#fff;font-size:12px;white-space:nowrap;height:30px}
+  button.btn:hover{border-color:var(--brand);color:var(--brand)}
+  #clearBtn{margin-left:14px;background:#dbe9fb;border-color:#a9c6ec;color:#1e5aa8;font-weight:600}
+  #clearBtn:hover{background:#c8ddf8;border-color:var(--brand);color:var(--brand)}
+  button.btn.excel{background:#1d6f42;color:#fff;border-color:#1d6f42;display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;font-weight:600}
+  button.btn.excel:hover{background:#185c37;color:#fff}
+  .xl-ico{width:22px;height:22px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+  .area{flex:1;min-height:0;display:flex;padding:6px 8px 8px}
+  .table-wrap{flex:1;min-width:0;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  thead th{position:sticky;top:0;z-index:1;background:#f0f3f7;text-align:left;font-size:12px;color:#44505e;padding:6px 8px;border-bottom:1px solid var(--line);user-select:none;white-space:nowrap}
+  thead th.num{text-align:right}
+  thead th .arrow{opacity:.5;font-size:10px}
+  tbody td{padding:4px 8px;border-bottom:1px solid #eef0f3;vertical-align:top;line-height:1.35;user-select:none}
+  tbody tr:nth-child(even){background:#fafbfc}
+  tbody tr:hover{background:#eef4fc}
+  td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  td.date{white-space:nowrap}
+  td.neg{color:var(--neg)}
+  td.copied{animation:flash .7s}
+  @keyframes flash{0%{background:#c9f2d6}100%{background:transparent}}
+  mark{background:var(--mark);padding:0 1px;border-radius:2px}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  #drop{margin:auto;width:min(560px,90%);border:2px dashed #b8c4d6;border-radius:12px;padding:40px 24px;text-align:center;color:var(--muted);background:#fff}
+  #drop strong{color:var(--ink);font-size:15px}
+  body.dragging .table-wrap,body.dragging #drop{outline:3px dashed var(--brand);outline-offset:-6px;background:var(--brand-soft)}
+  .hidden{display:none !important}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#1f2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:99}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar1">
+    <h1>🔎 Busca Excel</h1>
+    <div class="sp"></div>
+    <button class="btn" id="openBtn" title="Abrir planilha (ou arraste o arquivo para a página)">📂 Abrir Excel</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,.txt" class="hidden">
+  </div>
+  <div class="bar2">
+    <select id="fSheet" class="hidden" title="Aba da planilha"></select>
+    <span class="grp hidden" id="gCol">
+      <select id="fCol" title="Coluna para filtrar"></select>
+      <select id="fVal" title="Valor da coluna"><option value="">Todos</option></select>
+    </span>
+    <span class="grp hidden" id="gDate">
+      <span class="lbl" id="lDate">De</span><input type="date" id="fDe" title="Data inicial">
+      <span class="lbl">até</span><input type="date" id="fAte" title="Data final">
+    </span>
+    <span class="grp hidden" id="gNum">
+      <span class="lbl" id="lNum">R$</span><input type="text" id="fMin" placeholder="mín." inputmode="decimal" title="Valor mínimo">
+      <input type="text" id="fMax" placeholder="máx." inputmode="decimal" title="Valor máximo">
+    </span>
+    <div class="sp"></div>
+    <div class="search-box">
+      <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+      <input id="q" type="search" autocomplete="off" placeholder="Buscar…"
+        title='Busca em todas as colunas. Várias palavras = todas precisam aparecer. "aspas" = frase exata. -palavra = excluir. Atalho: tecla /'>
+    </div>
+    <button class="btn" id="clearBtn" title="Limpa a busca e todos os filtros">✕ Limpar tudo</button>
+    <div class="sp"></div>
+    <button class="btn excel" id="xlsBtn" title="Salva em Excel exatamente o que está na tela (com a busca e os filtros aplicados)"><svg class="xl-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="19" rx="2" fill="#fff"/><rect x="2.5" y="2.5" width="15" height="5" rx="2" fill="#a8e0bf"/><path d="M2.5 7.5h15M2.5 12h15M2.5 16.5h15M8 7.5v14M12.8 7.5v14" stroke="#1d6f42" stroke-width="1.3"/><rect x="2.5" y="2.5" width="15" height="19" rx="2" fill="none" stroke="#1d6f42" stroke-width="1.5"/><circle cx="18" cy="18" r="5.2" fill="#ffd24d" stroke="#1d6f42" stroke-width="1.2"/><path d="M18 15.2v5M15.9 18.3l2.1 2.1 2.1-2.1" fill="none" stroke="#1d6f42" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Salvar Excel</button>
+  </div>
+</div>
+
+<div class="area">
+  <div id="drop">
+    <div style="font-size:30px">📊</div>
+    <div><strong>Clique aqui ou arraste uma planilha (.xlsx ou .csv)</strong></div>
+    <div style="margin-top:6px;font-size:12px">O arquivo é lido no seu próprio navegador — nada é enviado para a internet.</div>
+  </div>
+  <div class="table-wrap hidden" id="tableWrap">
+    <table>
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===================== LEITOR DE PLANILHAS ===================== */
+const $ = id => document.getElementById(id);
+
+/* --- descompacta .xlsx (zip) usando o próprio navegador --- */
+async function unzip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) throw new Error('arquivo não é um .xlsx válido');
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const out = {};
+  for (let k = 0; k < n; k++){
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const loff = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    const dstart = loff + 30 + dv.getUint16(loff + 26, true) + dv.getUint16(loff + 28, true);
+    out[name.replace(/^\//,'')] = {method, data: u8.subarray(dstart, dstart + csize)};
+    p += 46 + nlen + elen + clen;
+  }
+  return {
+    has: name => !!out[name],
+    async text(name){
+      const e = out[name]; if (!e) return null;
+      if (e.method === 0) return new TextDecoder().decode(e.data);
+      const ds = new DecompressionStream('deflate-raw');
+      const stream = new Blob([e.data]).stream().pipeThrough(ds);
+      return await new Response(stream).text();
+    }
+  };
+}
+
+const XML = s => new DOMParser().parseFromString(s, 'application/xml');
+const tags = (node, name) => Array.from(node.getElementsByTagName(name));
+const colIndex = ref => { const m = ref.match(/^[A-Z]+/); let n = 0; for (const ch of m[0]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+const serialToDate = v => { const ms = Math.round((v - 25569) * 86400000); const d = new Date(ms); return {y:d.getUTCFullYear(), m:d.getUTCMonth()+1, d:d.getUTCDate()}; };
+
+async function readXlsx(buf){
+  const z = await unzip(buf);
+  const wb = XML(await z.text('xl/workbook.xml'));
+  const relsTxt = await z.text('xl/_rels/workbook.xml.rels');
+  const rels = {};
+  if (relsTxt) tags(XML(relsTxt), 'Relationship').forEach(r => rels[r.getAttribute('Id')] = r.getAttribute('Target'));
+  // textos compartilhados
+  const shared = [];
+  const ssTxt = await z.text('xl/sharedStrings.xml');
+  if (ssTxt) tags(XML(ssTxt), 'si').forEach(si => {
+    shared.push(tags(si, 't').filter(t => t.parentNode.nodeName !== 'rPh').map(t => t.textContent).join(''));
+  });
+  // estilos: quais formatos são de data
+  const dateStyle = [];
+  const stTxt = await z.text('xl/styles.xml');
+  if (stTxt){
+    const st = XML(stTxt), custom = {};
+    tags(st, 'numFmt').forEach(f => custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode'));
+    const xfsNode = tags(st, 'cellXfs')[0];
+    if (xfsNode) tags(xfsNode, 'xf').forEach(xf => {
+      const id = +xf.getAttribute('numFmtId');
+      let isDate = (id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (id >= 27 && id <= 36) || (id >= 50 && id <= 58);
+      if (custom[id] !== undefined){
+        const code = custom[id].replace(/"[^"]*"/g,'').replace(/\[[^\]]*\]/g,'').replace(/\\./g,'');
+        isDate = /[dy]/i.test(code) || (/m/i.test(code) && !/[#0]/.test(code));
+      }
+      dateStyle.push(isDate);
+    });
+  }
+  const sheets = [];
+  for (const sh of tags(wb, 'sheet')){
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    let target = rels[rid] || '';
+    target = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//,'');
+    const txt = await z.text(target);
+    if (!txt) continue;
+    const doc = XML(txt);
+    const grid = [];
+    let rAuto = 0;
+    tags(doc, 'row').forEach(row => {
+      const r = row.getAttribute('r') ? +row.getAttribute('r') - 1 : rAuto;
+      rAuto = r + 1;
+      const cells = [];
+      let cAuto = 0;
+      Array.from(row.children).filter(c => c.localName === 'c').forEach(c => {
+        const ref = c.getAttribute('r');
+        const ci = ref ? colIndex(ref) : cAuto; cAuto = ci + 1;
+        const t = c.getAttribute('t'), s = +(c.getAttribute('s') || 0);
+        const vNode = Array.from(c.children).find(x => x.localName === 'v');
+        const v = vNode ? vNode.textContent : '';
+        let cell = null;
+        if (t === 's') cell = {k:'s', v: shared[+v] ?? ''};
+        else if (t === 'inlineStr') cell = {k:'s', v: tags(c, 't').map(x => x.textContent).join('')};
+        else if (t === 'str') cell = {k:'s', v};
+        else if (t === 'b') cell = {k:'s', v: v === '1' ? 'VERDADEIRO' : 'FALSO'};
+        else if (t === 'e') cell = {k:'s', v};
+        else if (t === 'd'){ const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); cell = m ? {k:'d', y:+m[1], m:+m[2], d:+m[3]} : {k:'s', v}; }
+        else if (v !== ''){
+          const num = +v;
+          if (dateStyle[s] && num > 0 && num < 2958466) cell = {k:'d', ...serialToDate(num)};
+          else cell = {k:'n', v:num};
+        }
+        if (cell && !(cell.k === 's' && cell.v.trim() === '')) cells[ci] = cell;
+      });
+      grid[r] = cells;
+    });
+    sheets.push({name: sh.getAttribute('name'), grid});
+  }
+  return sheets;
+}
+
+/* --- CSV --- */
+function decodeText(buf){
+  let txt = new TextDecoder('utf-8').decode(buf);
+  if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf);
+  return txt.replace(/^﻿/, '');
+}
+function readCsv(buf){
+  const txt = decodeText(buf);
+  const firstLines = txt.split(/\r?\n/).slice(0, 10).join('\n');
+  const delim = [';', '\t', ',', '|'].map(d => [d, firstLines.split(d).length]).sort((a,b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++){
+    const ch = txt[i];
+    if (q){
+      if (ch === '"'){ if (txt[i+1] === '"'){ f += '"'; i++; } else q = false; }
+      else f += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === delim){ row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r'){ if (ch === '\r' && txt[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f !== '' || row.length){ row.push(f); rows.push(row); }
+  const grid = rows.map(r => { const c = []; r.forEach((v, i) => { if (v.trim() !== '') c[i] = textCell(v.trim()); }); return c; });
+  return [{name:'CSV', grid}];
+}
+
+/* converte texto em data/número quando possível (padrão brasileiro) */
+function textCell(s){
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+\d{1,2}:\d{2}(:\d{2})?)?$/);
+  if (m && +m[2] <= 12 && +m[1] <= 31) return {k:'d', y:+m[3], m:+m[2], d:+m[1]};
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
+  if (m) return {k:'d', y:+m[1], m:+m[2], d:+m[3]};
+  const n = parseNumText(s);
+  if (n !== null) return {k:'n', v:n, txt:s};
+  return {k:'s', v:s};
+}
+function parseNumText(s){
+  let t = s.replace(/R\$\s?/i, '').replace(/\s/g, '');
+  let neg = false;
+  if (/^\(.*\)$/.test(t)){ neg = true; t = t.slice(1, -1); }
+  if (/^-/.test(t)){ neg = !neg; t = t.slice(1); }
+  if (/-$/.test(t)){ neg = !neg; t = t.slice(0, -1); }
+  let v = null;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) || /^\d+,\d+$/.test(t)) v = parseFloat(t.replace(/\./g, '').replace(',', '.'));
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) v = parseFloat(t.replace(/,/g, ''));
+  else if (/^\d+(\.\d+)?$/.test(t)){
+    if (/^0\d/.test(t) && !t.includes('.')) return null;      // código com zero à esquerda
+    v = parseFloat(t);
+  }
+  if (v === null || isNaN(v)) return null;
+  return neg ? -v : v;
+}
+
+/* --- identifica cabeçalho e tipo de cada coluna --- */
+function analyze(grid){
+  const rows = [];
+  for (let i = 0; i < grid.length; i++) rows.push(grid[i] || []);
+  // células de texto vindas do xlsx também podem ser datas/números em texto
+  rows.forEach(r => r.forEach((c, i) => { if (c && c.k === 's') r[i] = textCell(String(c.v).trim()); }));
+  const filled = r => r.filter(Boolean).length;
+  const maxFill = Math.max(0, ...rows.slice(0, 200).map(filled));
+  if (!maxFill) return null;
+  // cabeçalho: primeira linha (nas 30 primeiras) com bastante texto e que tem dados abaixo
+  let hi = -1, best = -1;
+  for (let i = 0; i < Math.min(rows.length, 30); i++){
+    const r = rows[i];
+    const txt = r.filter(c => c && c.k === 's').length;
+    const f = filled(r);
+    if (f < Math.max(2, Math.ceil(maxFill * 0.5))) continue;
+    const below = rows.slice(i + 1, i + 6).filter(x => filled(x) >= Math.max(1, Math.ceil(maxFill * 0.3))).length;
+    if (!below) continue;
+    const score = txt / f + (txt === f ? 0.5 : 0);
+    if (score > best + 0.0001){ best = score; hi = i; }
+    if (txt === f) break;
+  }
+  if (hi < 0) hi = rows.findIndex(r => filled(r) > 0);
+  const headerIsText = rows[hi].filter(Boolean).every(c => c.k === 's');
+  const header = headerIsText ? rows[hi] : [];
+  const dataRows = rows.slice(headerIsText ? hi + 1 : hi).filter(r => filled(r) > 0);
+  const nCols = Math.max(header.length, ...dataRows.map(r => r.length));
+  const cols = [];
+  for (let c = 0; c < nCols; c++){
+    const vals = dataRows.map(r => r[c]).filter(Boolean);
+    const h = header[c] ? String(header[c].v).trim() : '';
+    if (!vals.length && !h) continue;
+    const cnt = {s:0, n:0, d:0};
+    vals.forEach(v => cnt[v.k]++);
+    let type = 'text';
+    if (vals.length && cnt.d / vals.length >= 0.6) type = 'date';
+    else if (vals.length && cnt.n / vals.length >= 0.6){
+      const money = /valor|total|realizado|previsto|pre[çc]o|montante|saldo|r\$|d[ée]bito|cr[ée]dito|pago|receb|custo|soma|quantia/i.test(h);
+      const hasDec = vals.some(v => v.k === 'n' && Math.round(v.v) !== v.v);
+      const codeLike = /c[óo]d|doc|n[º°o]\.?\b|n[uú]mero|matr[íi]cula|cpf|cnpj|telefone|cep|id\b|nota|parcela|ano/i.test(h);
+      type = money || (hasDec && !codeLike) ? 'money' : 'int';
+    }
+    cols.push({src:c, name: h || 'Coluna ' + XLSXW.col(c), type});
+  }
+  const records = dataRows.map(r => cols.map(col => {
+    const c = r[col.src];
+    if (!c) return null;
+    if (col.type === 'date') return c.k === 'd' ? {d:c, iso:`${c.y}-${String(c.m).padStart(2,'0')}-${String(c.d).padStart(2,'0')}`, t:`${String(c.d).padStart(2,'0')}/${String(c.m).padStart(2,'0')}/${c.y}`} : {t: c.v ?? c.txt ?? ''};
+    if (col.type === 'money') return c.k === 'n' ? {n:c.v, t:fmt(c.v)} : {t: String(c.v ?? '')};
+    if (col.type === 'int') return c.k === 'n' ? {n:c.v, t: c.txt ?? String(c.v)} : {t: String(c.v ?? '')};
+    if (c.k === 'd') return {t:`${String(c.d).padStart(2,'0')}/${String(c.m).padStart(2,'0')}/${c.y}`};
+    if (c.k === 'n') return {t: c.txt ?? String(c.v).replace('.', ',')};
+    return {t: String(c.v)};
+  }));
+  return {cols, records};
+}
+
+/* ===================== GERADOR XLSX ===================== */
+/* ===================== GERADOR XLSX (sem bibliotecas externas) ===================== */
+const XLSXW = (() => {
+  const enc = new TextEncoder();
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files){                       // [{name, data:string}] -> Uint8Array (sem compressão)
+    const parts = [], central = []; let off = 0;
+    for (const f of files){
+      const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint16(8, 0, true); h.setUint16(10, 0, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+      h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+      c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const cSize = central.reduce((s, u) => s + u.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cSize, true); e.setUint32(16, off, true);
+    const all = [...parts, ...central, new Uint8Array(e.buffer)];
+    const out = new Uint8Array(all.reduce((s, u) => s + u.length, 0)); let p = 0;
+    for (const u of all){ out.set(u, p); p += u.length; }
+    return out;
+  }
+  const X = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const col = i => { let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  // estilos: 0 normal | 1 data dd/mm/aaaa | 2 número #.##0,00 | 3 cabeçalho | 4 total (texto negrito) | 5 total número | 6 inteiro
+  const STYLE = {text:0, date:1, num:2, head:3, totTxt:4, totNum:5, int:6};
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts>
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F3"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="7">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="165" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  const serial = (d, m, y) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000;
+  function sheetXml(sh){
+    const rows = sh.rows.map((r, ri) => {
+      const cells = r.map((c, ci) => {
+        if (c === null || c === undefined || c === '') return '';
+        if (typeof c !== 'object') c = {v: c};
+        const ref = col(ci) + (ri + 1);
+        const s = c.s !== undefined ? STYLE[c.s] : 0;
+        if (c.f) return `<c r="${ref}" s="${s}"><f>${X(c.f)}</f></c>`;
+        if (c.date){ const [d,m,y] = c.date.split('/').map(Number); return `<c r="${ref}" s="${s || 1}"><v>${serial(d,m,y)}</v></c>`; }
+        if (typeof c.v === 'number' && isFinite(c.v)) return `<c r="${ref}" s="${s}"><v>${c.v}</v></c>`;
+        if (c.v === null || c.v === undefined || c.v === '') return '';
+        return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(c.v)}</t></is></c>`;
+      }).join('');
+      return `<row r="${ri + 1}">${cells}</row>`;
+    }).join('');
+    const cols = sh.cols ? `<cols>${sh.cols.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
+    const af = sh.filter ? `<autoFilter ref="${sh.filter}"/>` : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetViews><sheetView workbookViewId="0"${sh.first ? ' tabSelected="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows}</sheetData>${af}</worksheet>`;
+  }
+  function build(sheets){
+    sheets[0].first = true;
+    const names = sheets.map(s => X(s.name.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31)));
+    const defNames = sheets.map((s, i) => s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${names[i]}'!$${s.filter.replace(':', ':$').replace(/([A-Z]+)(\d+)/g, '$1$$$2')}</definedName>` : '').join('');
+    const files = [
+      {name:'[Content_Types].xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+      {name:'_rels/.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name:'xl/workbook.xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${names[i]}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${defNames ? `<definedNames>${defNames}</definedNames>` : ''}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+      {name:'xl/_rels/workbook.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+      {name:'xl/styles.xml', data:styles},
+      ...sheets.map((s,i) => ({name:`xl/worksheets/sheet${i+1}.xml`, data:sheetXml(s)}))
+    ];
+    return zip(files);
+  }
+  return {build, col};
+})();
+
+
+
+/* ===================== INTERFACE ===================== */
+const fmt = v => v === null || v === undefined ? '' : v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const parseBR = s => { const v = parseNumText(String(s).trim()); return v === null ? NaN : v; };
+
+let fileName = '', sheets = [], cur = null;   // cur = {cols, records}
+let shown = [], sort = {k:-1, dir:1};
+let dateCol = -1, numCol = -1;
+
+const toast = (msg) => {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), msg.startsWith('⚠') ? 6000 : 1800);
+};
+
+async function handleFile(f){
+  if (!f) return;
+  try{
+    const buf = await f.arrayBuffer();
+    let shs;
+    if (/\.(csv|txt)$/i.test(f.name)) shs = readCsv(buf);
+    else if (/\.xls$/i.test(f.name) && new DataView(buf).getUint32(0) === 0xD0CF11E0) throw new Error('formato .xls antigo — no Excel use "Salvar como" .xlsx e abra de novo');
+    else shs = await readXlsx(buf);
+    shs = shs.filter(s => s.grid.some(r => r && r.some(Boolean)));
+    if (!shs.length) throw new Error('a planilha está vazia');
+    fileName = f.name; sheets = shs;
+    const sel = $('fSheet');
+    sel.innerHTML = shs.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
+    sel.classList.toggle('hidden', shs.length < 2);
+    loadSheet(0);
+  }catch(err){
+    console.error(err); toast('⚠ Não foi possível ler ' + f.name + ': ' + err.message);
+  }
+}
+
+function loadSheet(i){
+  const res = analyze(sheets[i].grid.map(r => r ? r.slice() : r));
+  if (!res || !res.cols.length){ toast('⚠ Essa aba não tem dados.'); return; }
+  cur = res;
+  res.records.forEach(r => r._h = null);
+  sort = {k:-1, dir:1};
+  // escolhe colunas para os filtros
+  dateCol = res.cols.findIndex(c => c.type === 'date');
+  const moneyCols = res.cols.map((c, i) => c.type === 'money' ? i : -1).filter(i => i >= 0);
+  const preferred = moneyCols.find(i => /valor|realizado|total|pago/i.test(res.cols[i].name));
+  numCol = preferred ?? (moneyCols.length ? moneyCols[moneyCols.length - 1] : -1);
+  const textCols = res.cols.map((c, i) => ({c, i, n: new Set(res.records.map(r => r[i] ? r[i].t : '')).size}))
+    .filter(x => x.c.type === 'text' && x.n >= 2 && x.n <= Math.max(50, res.records.length * 0.5));
+  const fCol = $('fCol');
+  fCol.innerHTML = res.cols.map((c, i) => c.type === 'text' || c.type === 'int' ? `<option value="${i}">${esc(c.name)}</option>` : '').join('');
+  const pick = textCols.sort((a, b) => a.n - b.n).find(x => x.n >= 2);
+  if (pick) fCol.value = pick.i;
+  $('gCol').classList.toggle('hidden', !fCol.options.length);
+  $('gDate').classList.toggle('hidden', dateCol < 0);
+  $('gNum').classList.toggle('hidden', numCol < 0);
+  $('lDate').textContent = 'De'; $('lNum').textContent = 'R$';
+  if (dateCol >= 0) ['fDe','fAte','lDate'].forEach(id => $(id).title = 'Filtra pela coluna "' + res.cols[dateCol].name + '"');
+  if (numCol >= 0) ['fMin','fMax','lNum'].forEach(id => $(id).title = 'Filtra pela coluna "' + res.cols[numCol].name + '"');
+  ['q','fDe','fAte','fMin','fMax'].forEach(id => $(id).value = '');
+  fillValues();
+  // cabeçalho da tabela
+  $('headRow').innerHTML = res.cols.map((c, i) => `<th data-k="${i}" class="${c.type === 'money' || c.type === 'int' ? 'num' : ''}">${esc(c.name)} <span class="arrow"></span></th>`).join('');
+  $('headRow').querySelectorAll('th').forEach(th => th.onclick = () => {
+    const k = +th.dataset.k; sort = sort.k === k ? {k, dir:-sort.dir} : {k, dir:1}; render();
+  });
+  $('drop').classList.add('hidden');
+  $('tableWrap').classList.remove('hidden');
+  render();
+}
+
+function fillValues(){
+  const ci = $('fCol').value;
+  const sel = $('fVal');
+  if (ci === '' || !cur){ sel.innerHTML = '<option value="">Todos</option>'; return; }
+  const vals = [...new Set(cur.records.map(r => r[ci] ? r[ci].t : ''))].filter(v => v !== '').sort((a, b) => a.localeCompare(b, 'pt-BR', {numeric:true}));
+  sel.innerHTML = '<option value="">Todos</option>' + vals.slice(0, 2000).map(v => `<option value="${esc(v)}">${esc(v.length > 60 ? v.slice(0, 60) + '…' : v)}</option>`).join('');
+}
+
+function parseQuery(q){
+  const terms = [], neg = [];
+  const re = /(-?)"([^"]+)"|(-?)(\S+)/g; let m;
+  while ((m = re.exec(q))){
+    const isNeg = (m[1] || m[3]) === '-';
+    const val = norm(m[2] || m[4]);
+    if (!val || val === '-') continue;
+    (isNeg ? neg : terms).push(val);
+  }
+  return {terms, neg};
+}
+
+function haystack(r){
+  if (r._h) return r._h;
+  const parts = [];
+  r.forEach(c => {
+    if (!c) return;
+    parts.push(c.t);
+    if (typeof c.n === 'number'){ const a = Math.abs(c.n); parts.push(fmt(a), a.toFixed(2).replace('.', ','), a.toFixed(2), String(a)); }
+  });
+  r._h = norm(parts.join(' | '));
+  return r._h;
+}
+
+function getFiltered(){
+  const {terms, neg} = parseQuery($('q').value);
+  const ci = $('fCol').value, cv = $('fVal').value;
+  const de = $('fDe').value, ate = $('fAte').value;
+  const min = $('fMin').value.trim() ? parseBR($('fMin').value) : null;
+  const max = $('fMax').value.trim() ? parseBR($('fMax').value) : null;
+  return cur.records.filter(r => {
+    if (cv !== '' && (!r[ci] || r[ci].t !== cv)) return false;
+    if (dateCol >= 0 && (de || ate)){
+      const c = r[dateCol]; if (!c || !c.iso) return false;
+      if (de && c.iso < de) return false;
+      if (ate && c.iso > ate) return false;
+    }
+    if (numCol >= 0 && ((min !== null && !isNaN(min)) || (max !== null && !isNaN(max)))){
+      const c = r[numCol]; if (!c || typeof c.n !== 'number') return false;
+      const a = Math.abs(c.n);
+      if (min !== null && !isNaN(min) && a < Math.abs(min)) return false;
+      if (max !== null && !isNaN(max) && a > Math.abs(max)) return false;
+    }
+    if (!terms.length && !neg.length) return true;
+    const h = haystack(r);
+    return terms.every(t => h.includes(t)) && !neg.some(t => h.includes(t));
+  });
+}
+
+function highlight(text, terms){
+  if (!terms.length || !text) return esc(text);
+  const n = norm(text);
+  const marks = new Array(text.length).fill(false);
+  const map = []; let ni = 0;
+  for (let i = 0; i < text.length; i++){ const len = norm(text[i]).length; for (let k = 0; k < len; k++) map[ni++] = i; }
+  for (const t of terms){
+    let p = n.indexOf(t);
+    while (p >= 0){ for (let k = p; k < p + t.length; k++) if (map[k] !== undefined) marks[map[k]] = true; p = n.indexOf(t, p + t.length); }
+  }
+  let out = '', open = false;
+  for (let i = 0; i < text.length; i++){
+    if (marks[i] && !open){ out += '<mark>'; open = true; }
+    if (!marks[i] && open){ out += '</mark>'; open = false; }
+    out += esc(text[i]);
+  }
+  return out + (open ? '</mark>' : '');
+}
+
+function render(){
+  if (!cur) return;
+  shown = getFiltered();
+  if (sort.k >= 0){
+    const k = sort.k, d = sort.dir, type = cur.cols[k].type;
+    const key = r => { const c = r[k]; if (!c) return type === 'money' || type === 'int' ? -Infinity : ''; return c.iso ?? (typeof c.n === 'number' ? c.n : norm(c.t)); };
+    shown = shown.slice().sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * d; });
+  }
+  $('headRow').querySelectorAll('th').forEach(th => th.querySelector('.arrow').textContent = +th.dataset.k === sort.k ? (sort.dir > 0 ? '▲' : '▼') : '');
+  const {terms} = parseQuery($('q').value);
+  const tb = $('tbody'), nc = cur.cols.length;
+  if (!shown.length){ tb.innerHTML = `<tr><td colspan="${nc}" class="empty">Nada encontrado com esses critérios.</td></tr>`; return; }
+  const LIMIT = 3000;
+  tb.innerHTML = shown.slice(0, LIMIT).map(r => '<tr>' + cur.cols.map((col, i) => {
+    const c = r[i];
+    const t = c ? c.t : '';
+    const cls = col.type === 'money' || col.type === 'int' ? 'num' + (c && c.n < 0 ? ' neg' : '') : col.type === 'date' ? 'date' : '';
+    return `<td class="${cls}" data-v="${esc(t)}">${highlight(t, terms)}</td>`;
+  }).join('') + '</tr>').join('') + (shown.length > LIMIT ? `<tr><td colspan="${nc}" class="empty">Mostrando ${LIMIT} de ${shown.length} linhas na tela — o Salvar Excel leva todas as ${shown.length}.</td></tr>` : '');
+}
+
+/* dois cliques em qualquer célula = copia */
+async function copyText(txt){
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok;
+  }
+}
+$('tbody').addEventListener('dblclick', async ev => {
+  const td = ev.target.closest('td[data-v]'); if (!td) return;
+  window.getSelection && window.getSelection().removeAllRanges();
+  const v = td.dataset.v;
+  if (await copyText(v)){ td.classList.remove('copied'); void td.offsetWidth; td.classList.add('copied'); toast('Copiado: ' + (v || '(vazio)')); }
+});
+
+/* Salvar Excel: exatamente o que está na tela */
+function buildWorkbook(list){
+  const head = cur.cols.map(c => ({v:c.name, s:'head'}));
+  const widths = cur.cols.map(c => c.name.length);
+  const rows = [head];
+  list.forEach(r => rows.push(cur.cols.map((col, i) => {
+    const c = r[i]; if (!c) return null;
+    widths[i] = Math.max(widths[i], col.type === 'date' ? 12 : String(c.t).length);
+    if (col.type === 'date' && c.iso) return {date: c.t};
+    if (col.type === 'money' && typeof c.n === 'number') return {v:c.n, s:'num'};
+    if (col.type === 'int' && typeof c.n === 'number' && String(c.n) === c.t) return {v:c.n, s:'int'};
+    return c.t;
+  })));
+  const cols = widths.map(w => Math.min(Math.max(w + 2, 8), 60));
+  return XLSXW.build([{name: (sheets.length > 1 ? sheets[+$('fSheet').value].name : 'Planilha'), rows, cols, filter:`A1:${XLSXW.col(cur.cols.length - 1)}${rows.length}`}]);
+}
+
+async function saveExcel(){
+  if (!cur || !shown.length){ toast('Não há linhas para salvar.'); return; }
+  const fname = (fileName.replace(/\.[^.]+$/, '') || 'Busca Excel') + '.xlsx';
+  let blob;
+  try { blob = new Blob([buildWorkbook(shown)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); }
+  catch(err){ console.error(err); toast('⚠ Erro ao gerar o Excel: ' + err.message); return; }
+  if (window.showSaveFilePicker){
+    try{
+      const h = await showSaveFilePicker({suggestedName: fname, types:[{description:'Pasta de trabalho do Excel', accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]});
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      toast(`Excel salvo: ${h.name} (${shown.length} linhas)`); return;
+    }catch(err){ if (err && err.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`Excel salvo: ${fname} (${shown.length} linhas)`);
+}
+
+/* eventos */
+const fi = $('fileInput');
+$('drop').onclick = () => fi.click();
+$('openBtn').onclick = () => fi.click();
+fi.onchange = () => { handleFile(fi.files[0]); fi.value = ''; };
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+
+let tmr;
+$('q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(render, 150); });
+['fMin','fMax'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(render, 250); }));
+['fVal','fDe','fAte'].forEach(id => $(id).addEventListener('change', render));
+$('fCol').addEventListener('change', () => { fillValues(); render(); });
+$('fSheet').addEventListener('change', () => loadSheet(+$('fSheet').value));
+$('clearBtn').onclick = () => { ['q','fDe','fAte','fMin','fMax'].forEach(id => $(id).value = ''); $('fVal').value = ''; render(); $('q').focus(); };
+$('xlsBtn').onclick = saveExcel;
+document.addEventListener('keydown', e => { if (e.key === '/' && !['INPUT','SELECT'].includes(document.activeElement.tagName)){ e.preventDefault(); $('q').focus(); } });
+</script>
+</body>
+</html>
